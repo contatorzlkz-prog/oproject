@@ -1,0 +1,627 @@
+/* =========================================================================
+       TITLE-SCREEN.CSS — STRICT FEUDAL JAPAN PALETTE & AUSTERE PIXEL-ART UI
+       ========================================================================= */
+    :root {
+      /* Exact Approved Color Palette — Zero Deviation */
+      --void: #090d14;
+      --abyss: #0d131d;
+      --navy-deep: #141f30;
+      --navy-mid: #1b2940;
+      --slate-dark: #39495c;
+      --slate-mid: #5b6e82;
+      --slate-light: #8699ad;
+      --straw-aged: #cbb892;
+      --straw-bright: #e2d3b3;
+      --crimson-deep: #7a1c1c;
+      --crimson-bright: #992424;
+      --bronze-dark: #8c6d46;
+      --bronze-light: #a88558;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--void);
+      color: var(--straw-bright);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Full-Viewport Crisp Pixel-Art Canvas */
+    #ronin-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 1;
+    }
+
+    /* Ink Curtain Overlay for Cinematic Transitions (Pure #090d14, no gradients) */
+    #ink-curtain {
+      position: fixed;
+      inset: 0;
+      background-color: var(--void);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+      transition: opacity 0.42s linear;
+    }
+
+    #ink-curtain.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* =========================================================================
+       TITLE SCREEN LAYER (#ronin-title-screen)
+       ========================================================================= */
+    #ronin-title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-end;
+      padding: 6vh 9vw 6vh 6vw;
+      pointer-events: none;
+      transition: opacity 0.45s ease-out, transform 0.45s ease-out;
+    }
+
+    #ronin-title-screen.is-hidden {
+      opacity: 0;
+      transform: translateX(10px);
+      pointer-events: none !important;
+    }
+
+    #ronin-title-screen.is-visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .title-container {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 240px;
+      max-width: 340px;
+    }
+
+    /* Title Header & Hanko Stamp */
+    .game-title-block {
+      margin-bottom: 2.2rem;
+      position: relative;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .game-title {
+      font-family: 'Cinzel', 'Noto Serif JP', serif;
+      font-size: clamp(2.1rem, 4.2vw, 3.15rem);
+      font-weight: 700;
+      letter-spacing: 0.32em;
+      color: var(--straw-bright);
+      line-height: 1;
+      /* Hard 0px-blur pixel offset shadow — strictly no glow */
+      text-shadow: 2px 2px 0px var(--void), 0px 2px 0px var(--void);
+    }
+
+    /* Traditional Feudal Hanko (Crimson Seal Stamp) */
+    .hanko-seal {
+      width: 26px;
+      height: 26px;
+      border: 1px solid var(--crimson-bright);
+      background-color: var(--crimson-deep);
+      color: var(--straw-bright);
+      font-family: 'Noto Serif JP', serif;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.05;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 2px 2px 0px var(--void);
+    }
+
+    /* Austere Bronze Hairline Divider */
+    .title-divider {
+      margin-top: 12px;
+      width: 100%;
+      height: 1px;
+      background-color: var(--bronze-dark);
+      position: relative;
+    }
+
+    .title-divider::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: -1px;
+      width: 18px;
+      height: 3px;
+      background-color: var(--crimson-deep);
+    }
+
+    /* Compact Vertical Navigation List */
+    .main-menu-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .menu-item {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      outline: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 10px 9px 2px;
+      width: 100%;
+      text-align: left;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(0.84rem, 1.35vw, 0.96rem);
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      color: var(--straw-aged);
+      transition: transform 0.14s steps(3), color 0.14s linear;
+      position: relative;
+    }
+
+    /* Diagonal Blade-Cut Indicator */
+    .blade-indicator {
+      width: 18px;
+      height: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      opacity: 0;
+      transform: translateX(-6px);
+      transition: opacity 0.12s linear, transform 0.14s steps(3);
+    }
+
+    .menu-item.is-selected {
+      color: var(--straw-bright);
+      transform: translateX(6px);
+    }
+
+    .menu-item.is-selected .blade-indicator {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .menu-item.is-selected::after {
+      content: '';
+      position: absolute;
+      left: 30px;
+      bottom: 4px;
+      width: 48px;
+      height: 1px;
+      background-color: var(--crimson-bright);
+    }
+
+    /* Disabled / Unavailable State (e.g., CONTINUAR without save) */
+    .menu-item.is-disabled {
+      color: var(--slate-dark);
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .menu-item.is-disabled .blade-indicator {
+      opacity: 0 !important;
+    }
+
+    .menu-item-label {
+      text-shadow: 1px 1px 0px var(--void);
+    }
+
+    .menu-item-tag {
+      margin-left: auto;
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      color: var(--slate-dark);
+    }
+
+    /* =========================================================================
+       MODAL OVERLAYS (CONFIGURAÇÕES & CRÉDITOS)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background-color: rgba(9, 13, 20, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .feudal-panel {
+      width: 100%;
+      max-width: 420px;
+      background-color: var(--abyss);
+      border: 1px solid var(--bronze-dark);
+      border-radius: 0;
+      box-shadow: 4px 4px 0px var(--void);
+      padding: 22px 24px;
+      position: relative;
+    }
+
+    /* Corner Bronze Pixel Accents */
+    .feudal-panel::before,
+    .feudal-panel::after {
+      content: '';
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      background-color: var(--bronze-light);
+    }
+
+    .feudal-panel::before {
+      top: -1px;
+      left: -1px;
+    }
+
+    .feudal-panel::after {
+      bottom: -1px;
+      right: -1px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--navy-mid);
+    }
+
+    .panel-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      color: var(--straw-bright);
+    }
+
+    .panel-crest {
+      width: 8px;
+      height: 8px;
+      background-color: var(--crimson-deep);
+      border: 1px solid var(--crimson-bright);
+      transform: rotate(45deg);
+    }
+
+    /* Settings Controls */
+    .settings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+
+    .setting-row.is-focused {
+      background-color: var(--navy-deep);
+      border-color: var(--slate-dark);
+    }
+
+    .setting-label {
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      color: var(--straw-aged);
+    }
+
+    .setting-row.is-focused .setting-label {
+      color: var(--straw-bright);
+    }
+
+    .setting-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pixel-bar-group {
+      display: flex;
+      gap: 2px;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .pixel-bar-seg {
+      width: 8px;
+      height: 12px;
+      background-color: var(--navy-mid);
+      border: 1px solid var(--slate-dark);
+    }
+
+    .pixel-bar-seg.is-filled {
+      background-color: var(--bronze-light);
+      border-color: var(--straw-aged);
+    }
+
+    .setting-value-text {
+      font-size: 0.74rem;
+      letter-spacing: 0.1em;
+      color: var(--straw-bright);
+      min-width: 68px;
+      text-align: right;
+    }
+
+    .cycle-btn {
+      background-color: var(--navy-deep);
+      border: 1px solid var(--bronze-dark);
+      color: var(--straw-bright);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      letter-spacing: 0.14em;
+      padding: 5px 10px;
+      cursor: pointer;
+      border-radius: 0;
+      min-width: 108px;
+      text-align: center;
+    }
+
+    .cycle-btn:hover {
+      border-color: var(--straw-bright);
+      background-color: var(--navy-mid);
+    }
+
+    /* Credits Rows */
+    .credits-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .credit-entry {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--navy-deep);
+      padding-bottom: 8px;
+    }
+
+    .credit-role {
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      color: var(--slate-light);
+    }
+
+    .credit-name {
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      color: var(--straw-bright);
+    }
+
+    .panel-footer {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid var(--navy-mid);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .panel-close-btn {
+      background-color: var(--navy-deep);
+      border: 1px solid var(--bronze-dark);
+      color: var(--straw-bright);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      letter-spacing: 0.18em;
+      padding: 7px 16px;
+      cursor: pointer;
+      border-radius: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-close-btn:hover,
+    .panel-close-btn.is-focused {
+      background-color: var(--crimson-deep);
+      border-color: var(--crimson-bright);
+    }
+
+    /* =========================================================================
+       GAMEPLAY HUD (HIDDEN & UNINITIALIZED UNTIL GAMEPLAY BEGINS)
+       ========================================================================= */
+    #gameplay-hud {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      display: none;
+      padding: 18px 22px;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    #gameplay-hud.is-active {
+      display: flex;
+    }
+
+    .hud-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .hud-status-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background-color: var(--abyss);
+      border: 1px solid var(--bronze-dark);
+      padding: 8px 12px;
+      box-shadow: 2px 2px 0px var(--void);
+    }
+
+    .hud-crest {
+      width: 26px;
+      height: 26px;
+      border: 1px solid var(--crimson-bright);
+      background-color: var(--crimson-deep);
+      color: var(--straw-bright);
+      font-family: 'Noto Serif JP', serif;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hud-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .hud-bar-track {
+      width: 132px;
+      height: 7px;
+      background-color: var(--navy-deep);
+      border: 1px solid var(--slate-dark);
+    }
+
+    .hud-bar-fill-hp {
+      width: 100%;
+      height: 100%;
+      background-color: var(--crimson-bright);
+    }
+
+    .hud-bar-fill-stamina {
+      width: 82%;
+      height: 100%;
+      background-color: var(--bronze-light);
+    }
+
+    .hud-controls-hint {
+      pointer-events: auto;
+      background-color: var(--abyss);
+      border: 1px solid var(--slate-dark);
+      padding: 6px 10px;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      color: var(--straw-aged);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 2px 2px 0px var(--void);
+    }
+
+    .hud-esc-btn {
+      background: var(--navy-deep);
+      border: 1px solid var(--bronze-dark);
+      color: var(--straw-bright);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      letter-spacing: 0.12em;
+      padding: 3px 8px;
+      cursor: pointer;
+    }
+
+    .hud-esc-btn:hover {
+      background: var(--crimson-deep);
+      border-color: var(--crimson-bright);
+    }
+
+    /* Mobile / Touch Controls During Gameplay Demo Only */
+    .touch-gameplay-controls {
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: auto;
+    }
+
+    @media (pointer: coarse) {
+      .touch-gameplay-controls {
+        display: flex;
+      }
+      .desktop-only-hint {
+        display: none;
+      }
+    }
+
+    .touch-dpad {
+      display: flex;
+      gap: 10px;
+    }
+
+    .touch-btn {
+      width: 48px;
+      height: 48px;
+      background-color: var(--abyss);
+      border: 1px solid var(--bronze-dark);
+      color: var(--straw-bright);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 2px 2px 0px var(--void);
+    }
+
+    .touch-btn:active {
+      background-color: var(--crimson-deep);
+      border-color: var(--crimson-bright);
+    }
+
+    /* Responsive Adjustments for Mobile / Portrait Viewports */
+    @media (max-width: 680px) {
+      #ronin-title-screen {
+        justify-content: flex-start;
+        align-items: center;
+        padding-top: 9vh;
+        padding-right: 6vw;
+      }
+
+      .title-container {
+        min-width: 220px;
+      }
+
+      .game-title-block {
+        margin-bottom: 1.5rem;
+      }
+    }

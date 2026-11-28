@@ -1,1 +1,96 @@
-# oproject
+# RONIN — Browser Game Prototype
+
+RONIN é um jogo de plataforma 2D em pixel art, feito em HTML, CSS e JavaScript, com módulos próprios para personagem, cenário, assets, clima e interface.
+
+## Executar
+
+1. Baixe ou extraia a pasta `ronin-project`.
+2. Execute `START-RONIN.bat` no Windows, ou inicie um servidor local na pasta:
+   ```bash
+   python -m http.server 8000
+   ```
+3. Abra `http://127.0.0.1:8000`.
+
+Use um servidor local em vez de abrir o HTML diretamente com `file://`, para manter o salvamento local e os módulos carregando de forma consistente.
+
+## Entrada principal
+
+- **`index.html`** — tela inicial e primeira fatia jogável integrada.
+- **`workbench.html`** — atalhos para as prévias isoladas dos módulos.
+
+## Controles
+
+| Tecla | Ação |
+|---|---|
+| A / D ou ← / → | Mover |
+| W / Espaço / ↑ | Pular |
+| Shift | Dash |
+| S / ↓ | Rolar |
+| J | Katana / combo |
+| K | Arremessar kunai |
+| L | Ataque elétrico |
+| E | Interagir com o altar |
+| Esc | Pausar / voltar |
+
+Em dispositivos com toque, os controles aparecem durante o gameplay.
+
+## O que está integrado
+
+- Menu principal, configurações, créditos e transição cinematográfica.
+- Personagem original de 96×96 pixels com **13 animações e 72 quadros** (idle, corrida, salto, queda, aterrissagem, dash, rolagem, dano, katana, kunai e poderes elétricos).
+- Motor de parallax com seis camadas e câmera horizontal.
+- Asset Pack com **53 sprites e 79 frames**, usado para montar o mundo: torii, lanternas, bambu, árvores, altar, cercas, caixas e plataformas de pedra/madeira.
+- Sistema único de clima reutilizado no menu e no gameplay: chuva em planos de profundidade, goteiras, respingos, ondulações em poças e névoa.
+- HUD modular, inicializado apenas quando a partida começa, com vida, arma, nome da região, prompt de interação e pausa.
+- Movimento, física básica, pulo, colisão com plataformas, dash, rolagem, efeitos visuais de katana, kunai e raio.
+- Interação com altar e salvamento local da posição do jogador (`localStorage`).
+
+## Limites atuais — primeira fatia jogável
+
+Esta versão já permite entrar no mundo, percorrer a área, pular plataformas, usar as animações/efeitos, interagir com o altar e retornar ao menu. Ainda não é um jogo completo:
+
+- Não há inimigos, IA, hitboxes de combate, dano aplicado a adversários ou chefes.
+- Não há objetivos de fase, progressão de capítulos, inventário ou sistema de missões.
+- Vida e arma já aparecem no HUD; o balanceamento e os sistemas completos de combate ainda precisam ser ligados.
+- O samurai atual é o sprite técnico existente. A arte/animação pode continuar recebendo melhorias sem reescrever o motor.
+- O salvamento é local ao navegador/dispositivo, não uma conta online ou nuvem.
+
+## Estrutura
+
+```text
+ronin-project/
+├── index.html
+├── workbench.html
+├── START-RONIN.bat
+├── css/
+│   ├── title-screen.css
+│   └── gameplay.css
+├── js/
+│   ├── title-screen.js
+│   ├── gameplay-runtime.js
+│   ├── character-sprites.js
+│   └── ronin-hud-runtime.js
+├── modules/
+│   ├── assets/       # biblioteca de sprites + editor/exportação
+│   ├── background/   # motor de parallax + preview
+│   ├── character/    # laboratório e preview de animações
+│   └── hud/          # HUD modular, CSS, markup e preview
+├── originals/        # cópias das versões de entrada para rollback
+├── docs/
+└── project-manifest.json
+```
+
+## APIs públicas
+
+- `window.RoninTitleScreen` — menu, transição e ciclo da aplicação.
+- `window.RoninGameplayRuntime` — mundo, física e personagem jogável.
+- `window.RoninCharacterSprites` — sprites e metadados das animações.
+- `window.RoninParallaxBackground` — camadas, câmera e renderização.
+- `window.RoninAssetPack` — busca, metadados, animações e desenho dos assets.
+- `window.RoninWeatherSystem` — clima compartilhado entre menu e gameplay.
+- `window.RoninHUD` — estado visual do HUD.
+- `window.RoninAudio` — sons procedurais e volume.
+
+## Próxima evolução
+
+A próxima fase é conteúdo de gameplay: inimigos com hitboxes, dano/defesa real, objetivos de exploração e uma área maior. Novos assets devem entrar primeiro no Asset Pack e depois ser instanciados pelo `gameplay-runtime.js`, evitando sprites duplicados e sistemas paralelos.

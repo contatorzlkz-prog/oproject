@@ -1,0 +1,705 @@
+/* ==========================================================================
+       ui-hud.css — RONIN MINIMAL IN-GAME UI & HUD
+       Paleta estrita de 6 cores:
+       #0c101c | #13192b | #273b61 | #4c5569 | #c7aa7b | #941e2a
+       Sem neon, sem glow, sem gradientes coloridos, sem glassmorphism/blur.
+       ========================================================================== */
+
+    :root {
+      --ronin-bg: #0c101c;
+      --ronin-surface: #13192b;
+      --ronin-border: #273b61;
+      --ronin-muted: #4c5569;
+      --ronin-gold: #c7aa7b;
+      --ronin-crimson: #941e2a;
+
+      --font-pixel: 'Silkscreen', monospace;
+      --font-jp: 'Noto Serif JP', serif;
+
+      --hud-margin: 24px;
+      --ease-out-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (max-width: 640px) {
+      :root {
+        --hud-margin: 14px;
+      }
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--ronin-bg);
+      color: var(--ronin-gold);
+      font-family: var(--font-pixel);
+      -webkit-font-smoothing: none;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* --------------------------------------------------------------------------
+       CENÁRIO ATMOSFÉRICO DE TESTE (CANVAS PIXEL ART)
+       -------------------------------------------------------------------------- */
+    #gameplay-stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 1;
+    }
+
+    /* --------------------------------------------------------------------------
+       CAMADA RAIZ DO HUD IN-GAME (DESACOPLADA DO JOGO)
+       -------------------------------------------------------------------------- */
+    #ronin-hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Utilitário de recorte geométrico diagonal (chanfro samurai 1px) */
+    .ronin-chamfer-frame {
+      position: relative;
+      background-color: var(--ronin-border);
+      padding: 1px;
+      clip-path: polygon(
+        0 5px,
+        5px 0,
+        calc(100% - 5px) 0,
+        100% 5px,
+        100% calc(100% - 5px),
+        calc(100% - 5px) 100%,
+        5px 100%,
+        0 calc(100% - 5px)
+      );
+      transition: background-color 180ms var(--ease-out-snappy);
+    }
+
+    .ronin-chamfer-inner {
+      background-color: var(--ronin-surface);
+      clip-path: polygon(
+        0 4px,
+        4px 0,
+        calc(100% - 4px) 0,
+        100% 4px,
+        100% calc(100% - 4px),
+        calc(100% - 4px) 100%,
+        4px 100%,
+        0 calc(100% - 4px)
+      );
+    }
+
+    /* --------------------------------------------------------------------------
+       1. FEEDBACK DE DANO (BORDA PERIMETRAL DISCRETA + CANTONEIRAS)
+       -------------------------------------------------------------------------- */
+    #hud-damage-flash {
+      position: fixed;
+      inset: 0;
+      border: 2px solid var(--ronin-crimson);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 30;
+      transition: opacity 240ms var(--ease-out-snappy);
+    }
+
+    #hud-damage-flash::before,
+    #hud-damage-flash::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: var(--ronin-crimson);
+      border-style: solid;
+    }
+
+    #hud-damage-flash::before {
+      top: 6px;
+      left: 6px;
+      border-width: 2px 0 0 2px;
+    }
+
+    #hud-damage-flash::after {
+      bottom: 6px;
+      right: 6px;
+      border-width: 0 2px 2px 0;
+    }
+
+    #hud-damage-flash.is-active {
+      opacity: 1;
+      transition: opacity 35ms linear;
+    }
+
+    /* --------------------------------------------------------------------------
+       2. VITALIDADE (CANTO SUPERIOR ESQUERDO)
+       -------------------------------------------------------------------------- */
+    #hud-vitality {
+      position: fixed;
+      top: var(--hud-margin);
+      left: var(--hud-margin);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 12;
+    }
+
+    #hud-vitality.is-shaking {
+      animation: ronin-micro-shake 160ms steps(2, end);
+    }
+
+    @keyframes ronin-micro-shake {
+      0%   { transform: translateX(0); }
+      25%  { transform: translateX(-3px); }
+      50%  { transform: translateX(3px); }
+      75%  { transform: translateX(-2px); }
+      100% { transform: translateX(0); }
+    }
+
+    .vitality-crest-box {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vitality-crest-svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    .vitality-crest-svg .crest-primary {
+      fill: var(--ronin-gold);
+      transition: fill 200ms var(--ease-out-snappy);
+    }
+
+    .vitality-crest-svg .crest-secondary {
+      fill: var(--ronin-border);
+      transition: fill 200ms var(--ease-out-snappy);
+    }
+
+    #hud-vitality.is-danger .ronin-chamfer-frame {
+      background-color: var(--ronin-crimson);
+    }
+
+    #hud-vitality.is-danger .vitality-crest-svg .crest-primary {
+      fill: var(--ronin-crimson);
+    }
+
+    #hud-vitality.is-depleted .vitality-crest-svg .crest-primary {
+      fill: var(--ronin-muted);
+    }
+
+    .vitality-segments {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 8px;
+      background-color: rgba(19, 25, 43, 0.88);
+      border-left: 1px solid var(--ronin-border);
+      border-right: 1px solid var(--ronin-border);
+      transition: border-color 180ms var(--ease-out-snappy);
+    }
+
+    #hud-vitality.is-danger .vitality-segments {
+      border-color: var(--ronin-crimson);
+    }
+
+    .vitality-segment {
+      width: 16px;
+      height: 7px;
+      background-color: var(--ronin-bg);
+      border: 1px solid var(--ronin-muted);
+      transform: skewX(-24deg);
+      transition:
+        background-color 180ms var(--ease-out-snappy),
+        border-color 180ms var(--ease-out-snappy),
+        transform 140ms var(--ease-out-snappy);
+    }
+
+    .vitality-segment.is-active {
+      background-color: var(--ronin-gold);
+      border-color: var(--ronin-gold);
+    }
+
+    #hud-vitality.is-danger .vitality-segment.is-active {
+      background-color: var(--ronin-crimson);
+      border-color: var(--ronin-crimson);
+    }
+
+    .vitality-segment.is-just-lost {
+      background-color: var(--ronin-crimson);
+      border-color: var(--ronin-crimson);
+      transform: skewX(-24deg) scaleY(0.75);
+    }
+
+    /* --------------------------------------------------------------------------
+       3. ARMA ATUAL (CANTO INFERIOR ESQUERDO)
+       -------------------------------------------------------------------------- */
+    #hud-weapon {
+      position: fixed;
+      bottom: var(--hud-margin);
+      left: var(--hud-margin);
+      z-index: 12;
+    }
+
+    .weapon-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 12px 5px 6px;
+      min-width: 128px;
+    }
+
+    .weapon-icon-slot {
+      width: 28px;
+      height: 28px;
+      background-color: var(--ronin-bg);
+      border: 1px solid var(--ronin-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .weapon-icon-slot svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+      transition: opacity 140ms var(--ease-out-snappy), transform 160ms var(--ease-out-snappy);
+    }
+
+    .weapon-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .weapon-label {
+      font-size: 11px;
+      line-height: 1;
+      letter-spacing: 0.08em;
+      color: var(--ronin-gold);
+      text-transform: uppercase;
+      transition: opacity 140ms var(--ease-out-snappy), transform 160ms var(--ease-out-snappy);
+    }
+
+    .weapon-tick {
+      width: 14px;
+      height: 1px;
+      background-color: var(--ronin-border);
+    }
+
+    #hud-weapon.is-switching .weapon-icon-slot svg,
+    #hud-weapon.is-switching .weapon-label {
+      opacity: 0.25;
+      transform: translateX(-3px);
+    }
+
+    /* --------------------------------------------------------------------------
+       4. LOCALIZAÇÃO (SUPERIOR CENTRAL — TEMPORÁRIO)
+       -------------------------------------------------------------------------- */
+    #hud-location {
+      position: fixed;
+      top: 54px;
+      left: 50%;
+      transform: translate(-50%, -4px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      transition:
+        opacity 380ms var(--ease-out-snappy),
+        transform 380ms var(--ease-out-snappy);
+    }
+
+    #hud-location.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .location-ornament-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 180px;
+    }
+
+    .location-line {
+      flex: 1;
+      height: 1px;
+      background-color: var(--ronin-border);
+    }
+
+    .location-diamond {
+      width: 5px;
+      height: 5px;
+      background-color: var(--ronin-gold);
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    .location-title {
+      font-family: var(--font-jp);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      color: var(--ronin-gold);
+      text-transform: uppercase;
+      white-space: nowrap;
+      padding-left: 0.24em;
+    }
+
+    .location-ornament-bottom {
+      width: 110px;
+      height: 1px;
+      background-color: var(--ronin-border);
+    }
+
+    @media (max-width: 640px) {
+      #hud-location {
+        top: 64px;
+      }
+      .location-title {
+        font-size: 13px;
+        letter-spacing: 0.18em;
+      }
+    }
+
+    /* --------------------------------------------------------------------------
+       5. INTERAÇÃO CONTEXTUAL (INFERIOR CENTRAL — CONDICIONAL)
+       -------------------------------------------------------------------------- */
+    #hud-prompt {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translate(-50%, 4px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 12;
+      transition:
+        opacity 180ms var(--ease-out-snappy),
+        transform 180ms var(--ease-out-snappy);
+    }
+
+    #hud-prompt.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .prompt-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 5px 12px 5px 7px;
+    }
+
+    .prompt-keycap {
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      background-color: var(--ronin-bg);
+      border: 1px solid var(--ronin-gold);
+      border-bottom-width: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      line-height: 1;
+      color: var(--ronin-gold);
+      text-transform: uppercase;
+    }
+
+    .prompt-text {
+      font-size: 11px;
+      line-height: 1.2;
+      letter-spacing: 0.05em;
+      color: var(--ronin-gold);
+      white-space: nowrap;
+    }
+
+    /* --------------------------------------------------------------------------
+       6. MENU DE PAUSA COMPACTO (SOBREPOSIÇÃO CENTRAL)
+       -------------------------------------------------------------------------- */
+    #hud-pause {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background-color: rgba(12, 16, 28, 0.84);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms var(--ease-out-snappy);
+    }
+
+    #hud-pause.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .pause-box-frame {
+      width: 256px;
+      transform: translateY(4px);
+      transition: transform 200ms var(--ease-out-snappy);
+    }
+
+    #hud-pause.is-visible .pause-box-frame {
+      transform: translateY(0);
+    }
+
+    .pause-box-inner {
+      padding: 18px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pause-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pause-title {
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      padding-left: 0.22em;
+      color: var(--ronin-gold);
+      text-transform: uppercase;
+    }
+
+    .pause-divider {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pause-divider span:first-child,
+    .pause-divider span:last-child {
+      flex: 1;
+      height: 1px;
+      background-color: var(--ronin-border);
+    }
+
+    .pause-divider span:nth-child(2) {
+      width: 4px;
+      height: 4px;
+      background-color: var(--ronin-gold);
+      transform: rotate(45deg);
+    }
+
+    .pause-menu-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pause-item-btn {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--ronin-muted);
+      cursor: pointer;
+      text-align: left;
+      transition:
+        color 120ms var(--ease-out-snappy),
+        background-color 120ms var(--ease-out-snappy),
+        border-color 120ms var(--ease-out-snappy);
+    }
+
+    .pause-item-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .pause-marker {
+      width: 5px;
+      height: 5px;
+      background-color: transparent;
+      transform: rotate(45deg);
+      transition: background-color 120ms var(--ease-out-snappy), transform 120ms var(--ease-out-snappy);
+    }
+
+    .pause-item-btn.is-selected,
+    .pause-item-btn:hover,
+    .pause-item-btn:focus-visible {
+      outline: none;
+      color: var(--ronin-gold);
+      background-color: var(--ronin-bg);
+      border-color: var(--ronin-border);
+    }
+
+    .pause-item-btn.is-selected .pause-marker,
+    .pause-item-btn:hover .pause-marker,
+    .pause-item-btn:focus-visible .pause-marker {
+      background-color: var(--ronin-gold);
+    }
+
+    .pause-item-value {
+      font-size: 10px;
+      color: var(--ronin-gold);
+    }
+
+    .pause-status-note {
+      font-size: 10px;
+      color: var(--ronin-gold);
+      text-align: center;
+      padding: 4px 0 2px;
+      border-top: 1px solid var(--ronin-border);
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* --------------------------------------------------------------------------
+       7. CONTROLES EXTERNOS DE DEMONSTRAÇÃO (PREVIEW SANDBOX — FORA DO HUD)
+       -------------------------------------------------------------------------- */
+    #preview-sandbox-wrapper {
+      position: fixed;
+      bottom: var(--hud-margin);
+      right: var(--hud-margin);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .sandbox-toggle-btn {
+      background-color: var(--ronin-bg);
+      border: 1px solid var(--ronin-muted);
+      color: var(--ronin-muted);
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      padding: 4px 8px;
+      cursor: pointer;
+      transition: color 140ms ease, border-color 140ms ease;
+    }
+
+    .sandbox-toggle-btn:hover {
+      color: var(--ronin-gold);
+      border-color: var(--ronin-gold);
+    }
+
+    #preview-sandbox-panel {
+      background-color: var(--ronin-bg);
+      border: 1px dashed var(--ronin-muted);
+      padding: 10px;
+      width: 284px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sandbox-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--ronin-border);
+      padding-bottom: 5px;
+    }
+
+    .sandbox-tag {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: var(--ronin-muted);
+    }
+
+    .sandbox-hint {
+      font-size: 9px;
+      color: var(--ronin-muted);
+    }
+
+    .sandbox-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sandbox-group-label {
+      font-size: 9px;
+      color: var(--ronin-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .sandbox-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .sb-btn {
+      background-color: var(--ronin-surface);
+      border: 1px solid var(--ronin-border);
+      color: var(--ronin-gold);
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      padding: 4px 6px;
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    .sb-btn:hover {
+      border-color: var(--ronin-gold);
+      background-color: var(--ronin-bg);
+    }
+
+    .sb-btn.sb-danger {
+      border-color: var(--ronin-crimson);
+      color: var(--ronin-crimson);
+    }
+
+    .sb-btn.sb-danger:hover {
+      background-color: var(--ronin-crimson);
+      color: var(--ronin-gold);
+    }
+
+    .sb-btn.is-active {
+      border-color: var(--ronin-gold);
+      background-color: var(--ronin-border);
+    }
+
+    @media (max-width: 640px) {
+      #preview-sandbox-wrapper {
+        bottom: 58px;
+        right: 14px;
+      }
+      #preview-sandbox-panel {
+        width: 248px;
+      }
+    }
