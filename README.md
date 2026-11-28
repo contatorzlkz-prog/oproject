@@ -39,7 +39,7 @@ Em dispositivos com toque, os controles aparecem durante o gameplay.
 - Menu principal, configurações, créditos e transição cinematográfica.
 - Personagem original de 96×96 pixels com **13 animações e 72 quadros** (idle, corrida, salto, queda, aterrissagem, dash, rolagem, dano, katana, kunai e poderes elétricos).
 - Motor de cenário com céu em gradiente suave, ciclo automático de manhã/dia/tarde/noite, sol/lua, nuvens móveis e camadas de parallax pixel art.
-- Asset Pack com **53 sprites e 79 frames**, com alinhamento de chão calculado pela área opaca dos sprites para evitar objetos visualmente suspensos.
+- Asset Pack com **53 sprites e 86 frames**, incluindo 11 assets prioritários redesenhados no V2, âncoras pela área opaca e alinhamento de superfície para plataformas.
 - Sistema único de clima reutilizado no menu e no gameplay: chuva em planos de profundidade, goteiras e ondulações conectadas apenas nas poças; pedras e piso seco não geram pixels de respingo soltos.
 - HUD modular, inicializado apenas quando a partida começa, com vida, arma, nome da região, prompt de interação e pausa.
 - Movimento, física básica, pulo, colisão com plataformas, dash, rolagem, efeitos visuais de katana, kunai e raio.

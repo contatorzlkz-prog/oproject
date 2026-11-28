@@ -645,7 +645,9 @@
         for (let i = 0; i < pl.units; i++) {
           const x = round((pl.x + i * 32 - this.renderCameraX) * this.renderScale) / this.renderScale;
           if (x < -36 || x > this.width + 36) continue;
-          global.RoninAssetPack?.drawAsset(ctx, pl.tile, round(x), pl.y, 1);
+          const platformMeta = global.RoninAssetPack?.getMetadata(pl.tile);
+          const surfaceOffset = Number.isFinite(platformMeta?.topSurfaceY) ? platformMeta.topSurfaceY : 0;
+          global.RoninAssetPack?.drawAsset(ctx, pl.tile, round(x), pl.y - surfaceOffset, 1);
         }
       }
     }

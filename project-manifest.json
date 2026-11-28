@@ -21,7 +21,7 @@
     "gameplay": { "js": "js/gameplay-runtime.js", "status": "playable first slice; no enemies/objectives yet" },
     "character": { "js": "js/character-sprites.js", "preview": "modules/character/index.html", "api": "RoninCharacterSprites", "stats": { "animations": 13, "frames": 72, "nativeSize": "96x96" }, "status": "integrated; visual art remains iterative" },
     "background": { "html": "modules/background/index.html", "js": ["modules/background/parallax-engine.js", "modules/background/parallax-preview.js"], "api": "RoninParallaxBackground", "layers": 6, "status": "integrated and independently previewable" },
-    "assets": { "html": "modules/assets/index.html", "js": ["modules/assets/asset-core.js", "modules/assets/asset-pack-editor.js"], "api": "RoninAssetPack", "stats": { "sprites": 53, "frames": 79 }, "status": "integrated and independently editable" },
+    "assets": { "html": "modules/assets/index.html", "js": ["modules/assets/asset-core.js", "modules/assets/asset-pack-editor.js"], "api": "RoninAssetPack", "stats": { "sprites": 53, "frames": 86 }, "status": "integrated; 11 priority assets upgraded to V2 artwork" },
     "weather": { "api": "RoninWeatherSystem", "features": ["rain planes", "roof drips", "splashes", "puddle ripples", "mist"], "status": "single shared instance" },
     "hud": { "html": "modules/hud/index.html", "css": "modules/hud/css/ronin-hud.css", "js": "js/ronin-hud-runtime.js", "api": "RoninHUD", "status": "integrated into gameplay" }
   },
