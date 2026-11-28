@@ -1803,6 +1803,25 @@
         ...buildEffects()
       ];
 
+      function calculateOpaqueBounds(canvases, width, height) {
+        let left = width, top = height, right = -1, bottom = -1;
+        for (const canvas of canvases) {
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+          const pixels = context.getImageData(0, 0, width, height).data;
+          for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+              if (pixels[(y * width + x) * 4 + 3] <= 8) continue;
+              if (x < left) left = x;
+              if (y < top) top = y;
+              if (x > right) right = x;
+              if (y > bottom) bottom = y;
+            }
+          }
+        }
+        if (right < left || bottom < top) return { left: 0, top: 0, right: width, bottom: height, width, height };
+        return { left, top, right: right + 1, bottom: bottom + 1, width: right - left + 1, height: bottom - top + 1 };
+      }
+
       const SPRITE_MAP = new Map();
       const SPRITE_LIST = RAW_SPRITES.map((item) => {
         const frameBuffers = item.frames ? item.frames : [item.buf];
@@ -1814,6 +1833,7 @@
         const height = frameBuffers[0].h;
         const frameCount = frameCanvases.length;
         const frameDurationMs = item.frameDurationMs || 0;
+        const opaqueBounds = calculateOpaqueBounds(frameCanvases, width, height);
 
         const record = {
           name: item.name,
@@ -1826,6 +1846,7 @@
           fps: frameDurationMs > 0 ? +(1000 / frameDurationMs).toFixed(2) : 0,
           animated: frameCount > 1,
           frames: frameCanvases,
+          opaqueBounds,
           palette: Array.from(paletteSet)
         };
         SPRITE_MAP.set(record.name, record);
@@ -2013,6 +2034,7 @@
             description: sp.description,
             width: sp.width,
             height: sp.height,
+            opaqueBounds: { ...sp.opaqueBounds },
             animated: sp.animated,
             frameCount: sp.frameCount,
             frameDurationMs: sp.frameDurationMs,

@@ -262,6 +262,34 @@
          ======================================================================= */
       const LOGICAL_HEIGHT = 270;
       const TILE_WIDTH = 1536;
+      const DAY_CYCLE_SECONDS = 540;
+      const SKY_KEYFRAMES = [
+        { at: 0.00, top: "#0b1425", mid: "#17253e", horizon: "#29374f", glow: "#39445b", daylight: 0.00, warmth: 0.10 },
+        { at: 0.13, top: "#25233d", mid: "#5a4058", horizon: "#c27b69", glow: "#e5a078", daylight: 0.16, warmth: 0.95 },
+        { at: 0.25, top: "#4f7898", mid: "#8eacb5", horizon: "#d9b68f", glow: "#efbd91", daylight: 0.62, warmth: 0.62 },
+        { at: 0.40, top: "#4b91bf", mid: "#8fb9ca", horizon: "#d5d4c4", glow: "#e9dfc5", daylight: 0.98, warmth: 0.22 },
+        { at: 0.58, top: "#4b83aa", mid: "#86aab8", horizon: "#d1c2a8", glow: "#e2c6a0", daylight: 0.86, warmth: 0.42 },
+        { at: 0.70, top: "#536a88", mid: "#a36e68", horizon: "#e2a071", glow: "#f2b17c", daylight: 0.55, warmth: 0.96 },
+        { at: 0.80, top: "#303452", mid: "#765168", horizon: "#c77c68", glow: "#e5a080", daylight: 0.22, warmth: 0.96 },
+        { at: 0.89, top: "#111b32", mid: "#293149", horizon: "#5c5065", glow: "#786074", daylight: 0.04, warmth: 0.30 },
+        { at: 1.00, top: "#0b1425", mid: "#17253e", horizon: "#29374f", glow: "#39445b", daylight: 0.00, warmth: 0.10 }
+      ];
+      function hexRgb(hex) {
+        const value = String(hex).replace("#", "");
+        return [parseInt(value.slice(0, 2), 16), parseInt(value.slice(2, 4), 16), parseInt(value.slice(4, 6), 16)];
+      }
+      function blendHex(a, b, amount) {
+        const t = Math.max(0, Math.min(1, amount)), ca = hexRgb(a), cb = hexRgb(b);
+        return "#" + ca.map((v, i) => Math.round(v + (cb[i] - v) * t).toString(16).padStart(2, "0")).join("");
+      }
+      function colorRgba(hex, alpha) {
+        const [r, g, b] = hexRgb(hex);
+        return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha))})`;
+      }
+      function smoothStep(t) {
+        const x = Math.max(0, Math.min(1, t));
+        return x * x * (3 - 2 * x);
+      }
 
       // The near path and its ground-attached dressing are part of the playable
       // world plane. They must move at the same rate as the gameplay camera;
@@ -297,82 +325,27 @@
        * crisp pixel stars, and stratified nocturnal pixel clouds.
        */
       function buildSkyLayer() {
+        // Runtime draws the sky as a smooth gradient; this transparent layer
+        // contains only stars so they can fade naturally with daylight.
         const surf = new PixelSurface(TILE_WIDTH, LOGICAL_HEIGHT, true);
-
-        // Stepped twilight sky bands with Bayer 4x4 dithering
-        surf.rect(0, 0, TILE_WIDTH, 42, C32.VOID_NAVY);
-        surf.ditherBandV(0, 42, TILE_WIDTH, 34, C32.VOID_NAVY, C32.NIGHT_INDIGO);
-        surf.rect(0, 76, TILE_WIDTH, 34, C32.NIGHT_INDIGO);
-        surf.ditherBandV(0, 110, TILE_WIDTH, 38, C32.NIGHT_INDIGO, C32.TWILIGHT_BLUE);
-        surf.rect(0, 148, TILE_WIDTH, 42, C32.TWILIGHT_BLUE);
-        surf.ditherBandV(0, 190, TILE_WIDTH, 35, C32.TWILIGHT_BLUE, C32.SLATE_BLUE);
-        surf.rect(0, 225, TILE_WIDTH, 45, C32.SLATE_BLUE);
-
-        // Subtle pixel stars in the upper sky
         const rng = createRng(104729);
         for (let i = 0; i < 165; i++) {
           const sx = Math.floor(rng() * TILE_WIDTH);
           const sy = Math.floor(rng() * 125);
           const bright = rng();
-          if (bright > 0.85) {
-            // 4-point cross pixel star
+          if (bright > 0.92) {
             surf.px(sx, sy, C32.STRAW_PALE);
             surf.px(sx - 1, sy, C32.STONE_LIGHT);
             surf.px(sx + 1, sy, C32.STONE_LIGHT);
             surf.px(sx, sy - 1, C32.STONE_LIGHT);
             surf.px(sx, sy + 1, C32.STONE_LIGHT);
-          } else if (bright > 0.45) {
-            surf.px(sx, sy, C32.STONE_LIGHT);
-          } else {
-            surf.px(sx, sy, C32.STONE_MID);
-          }
+          } else if (bright > 0.55) surf.px(sx, sy, C32.STONE_LIGHT);
+          else surf.px(sx, sy, C32.STONE_MID);
         }
-
-        // Veiled Pale Moon with dithered atmospheric halo (placed at x=310, y=54)
-        const moonX = 310;
-        const moonY = 54;
-        const haloR = 34;
-        const moonR = 14;
-
-        for (let dy = -haloR; dy <= haloR; dy++) {
-          for (let dx = -haloR; dx <= haloR; dx++) {
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            const px = moonX + dx;
-            const py = moonY + dy;
-            const by = ((py % 4) + 4) % 4;
-            const bx = ((px % 4) + 4) % 4;
-
-            if (dist <= moonR) {
-              // Waxing gibbous / veiled crescent shading
-              const shadowDist = Math.sqrt((dx + 6) * (dx + 6) + (dy + 2) * (dy + 2));
-              if (shadowDist < moonR * 0.78) {
-                surf.px(px, py, C32.STONE_DARK);
-              } else if (shadowDist < moonR * 0.92) {
-                surf.px(px, py, C32.STONE_MID);
-              } else if (dx > 4 && Math.abs(dy) < 9) {
-                surf.px(px, py, C32.STRAW_PALE);
-              } else {
-                surf.px(px, py, C32.STONE_LIGHT);
-              }
-            } else if (dist <= haloR) {
-              const t = (dist - moonR) / (haloR - moonR);
-              if (t < 0.45 && BAYER_4X4[by][bx] < (1 - t * 2) * 14) {
-                surf.px(px, py, C32.SLATE_BLUE);
-              } else if (t >= 0.45 && BAYER_4X4[by][bx] < (1 - t) * 12) {
-                surf.px(px, py, C32.TWILIGHT_BLUE);
-              }
-            }
-          }
-        }
-
-                surf.commit();
+        surf.commit();
         return surf;
       }
 
-      /**
-       * LAYER 2: CLOUDS — independent slow wind drift over a fixed moon and stars.
-       * The art is unchanged from the original sky; only its motion is separated.
-       */
       function buildCloudLayer() {
         const surf = new PixelSurface(TILE_WIDTH, LOGICAL_HEIGHT, true);
         // Stratified pixel-cluster twilight clouds
@@ -1362,8 +1335,8 @@
       class RoninParallaxBackgroundController {
         constructor() {
           this.cameraX = 0;
-          this.elapsedTime = 0;
-          this.cloudWindSpeed = 16;
+          this.elapsedTime = DAY_CYCLE_SECONDS * 0.31;
+          this.cloudWindSpeed = 5.2;
           this.viewportWidth = 960;
           this.viewportHeight = 540;
           this.renderScale = 1;
@@ -1387,7 +1360,7 @@
         init() {
           if (this._initialized) return;
           this.layers.sky = buildSkyLayer();
-          this.layers.clouds = buildCloudLayer();
+          this.layers.clouds = null; // Runtime clouds are time-tinted and wind-driven.
           this.layers.far = buildFarMountainsLayer();
           this.layers.distantForest = buildDistantForestLayer();
           this.layers.midground = buildMidgroundLayer();
@@ -1492,6 +1465,117 @@
           this.speeds = Object.assign({}, DEFAULT_LAYER_SPEEDS);
         }
 
+        _getSkyState() {
+          const phase = ((this.elapsedTime / DAY_CYCLE_SECONDS) % 1 + 1) % 1;
+          let left = SKY_KEYFRAMES[0], right = SKY_KEYFRAMES[SKY_KEYFRAMES.length - 1];
+          for (let i = 0; i < SKY_KEYFRAMES.length - 1; i++) {
+            if (phase >= SKY_KEYFRAMES[i].at && phase <= SKY_KEYFRAMES[i + 1].at) {
+              left = SKY_KEYFRAMES[i]; right = SKY_KEYFRAMES[i + 1]; break;
+            }
+          }
+          const t = smoothStep((phase - left.at) / Math.max(0.0001, right.at - left.at));
+          const daylight = left.daylight + (right.daylight - left.daylight) * t;
+          const warmth = left.warmth + (right.warmth - left.warmth) * t;
+          let label = "NOITE";
+          if (phase >= 0.13 && phase < 0.27) label = "AMANHECER";
+          else if (phase >= 0.27 && phase < 0.60) label = "DIA";
+          else if (phase >= 0.60 && phase < 0.77) label = "TARDE";
+          else if (phase >= 0.77 && phase < 0.89) label = "ANOITECER";
+          return { phase, daylight, warmth, label, top: blendHex(left.top, right.top, t), mid: blendHex(left.mid, right.mid, t), horizon: blendHex(left.horizon, right.horizon, t), glow: blendHex(left.glow, right.glow, t) };
+        }
+
+        getTimeState() {
+          const state = this._getSkyState();
+          return { label: state.label, daylight: state.daylight, phase: state.phase };
+        }
+
+        _drawGradientSky(ctx, logicalW, state) {
+          const gradient = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
+          gradient.addColorStop(0, state.top);
+          gradient.addColorStop(0.48, state.mid);
+          gradient.addColorStop(0.78, state.horizon);
+          gradient.addColorStop(1, blendHex(state.horizon, state.mid, 0.18));
+          ctx.fillStyle = gradient;
+          ctx.fillRect(0, 0, logicalW, LOGICAL_HEIGHT);
+          const glow = ctx.createLinearGradient(0, 120, 0, 226);
+          glow.addColorStop(0, colorRgba(state.glow, 0));
+          glow.addColorStop(0.72, colorRgba(state.glow, 0.16 + state.warmth * 0.06));
+          glow.addColorStop(1, colorRgba(state.glow, 0));
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 116, logicalW, 112);
+        }
+
+        _drawCelestial(ctx, logicalW, state) {
+          const phase = state.phase;
+          if (state.daylight > 0.20) {
+            const progress = Math.max(0, Math.min(1, (phase - 0.16) / 0.64));
+            const x = logicalW * (0.08 + progress * 0.84) - this.cameraX * 0.015;
+            const y = 90 - Math.sin(progress * Math.PI) * 42;
+            const halo = ctx.createRadialGradient(x, y, 2, x, y, 34);
+            halo.addColorStop(0, colorRgba(state.glow, 0.30));
+            halo.addColorStop(1, colorRgba(state.glow, 0));
+            ctx.fillStyle = halo;
+            ctx.beginPath(); ctx.arc(x, y, 34, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = blendHex("#f1d8b0", "#fff1d6", state.daylight);
+            ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.fill();
+          } else {
+            const nightProgress = phase > 0.84 ? (phase - 0.84) / 0.16 : phase / 0.16;
+            const x = logicalW * (0.72 + Math.sin(nightProgress * Math.PI) * 0.12) - this.cameraX * 0.01;
+            const y = 55 + Math.sin(nightProgress * Math.PI * 2) * 8;
+            const halo = ctx.createRadialGradient(x, y, 2, x, y, 29);
+            halo.addColorStop(0, "rgba(196, 207, 222, 0.16)");
+            halo.addColorStop(1, "rgba(196, 207, 222, 0)");
+            ctx.fillStyle = halo;
+            ctx.beginPath(); ctx.arc(x, y, 29, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#d8d8cf";
+            ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = state.top;
+            ctx.beginPath(); ctx.arc(x + 4, y - 2, 7, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        _drawCloudShape(ctx, x, y, width, height, color, alpha) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          const fill = ctx.createLinearGradient(0, y, 0, y + height);
+          fill.addColorStop(0, colorRgba(blendHex(color, "#ffffff", 0.16), 0.92));
+          fill.addColorStop(1, colorRgba(blendHex(color, "#1b263c", 0.22), 0.78));
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          ctx.moveTo(x, y + height * 0.78);
+          ctx.bezierCurveTo(x + width * 0.08, y + height * 0.56, x + width * 0.12, y + height * 0.22, x + width * 0.30, y + height * 0.36);
+          ctx.bezierCurveTo(x + width * 0.40, y - height * 0.10, x + width * 0.58, y + height * 0.02, x + width * 0.66, y + height * 0.36);
+          ctx.bezierCurveTo(x + width * 0.83, y + height * 0.18, x + width * 0.93, y + height * 0.50, x + width, y + height * 0.72);
+          ctx.lineTo(x + width, y + height * 0.92);
+          ctx.lineTo(x, y + height * 0.92);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+
+        _drawClouds(ctx, logicalW, state) {
+          const baseColor = blendHex("#4b566e", "#e7e2d4", state.daylight);
+          const cloudColor = blendHex(baseColor, "#e2a17f", state.warmth * 0.30);
+          const clouds = [
+            { x: 65, y: 45, w: 108, h: 16, a: 0.72 },
+            { x: 290, y: 84, w: 145, h: 21, a: 0.52 },
+            { x: 535, y: 50, w: 126, h: 17, a: 0.68 },
+            { x: 765, y: 105, w: 170, h: 22, a: 0.43 },
+            { x: 1030, y: 58, w: 138, h: 18, a: 0.66 },
+            { x: 1275, y: 91, w: 164, h: 20, a: 0.48 },
+            { x: 1480, y: 42, w: 105, h: 15, a: 0.54 }
+          ];
+          const drift = this.elapsedTime * this.cloudWindSpeed;
+          const cameraOffset = this.cameraX * 0.028;
+          for (const cloud of clouds) {
+            const wrapped = ((cloud.x + drift - cameraOffset) % TILE_WIDTH + TILE_WIDTH) % TILE_WIDTH;
+            for (const copy of [-TILE_WIDTH, 0, TILE_WIDTH]) {
+              const x = wrapped + copy;
+              if (x + cloud.w < -10 || x > logicalW + 10) continue;
+              this._drawCloudShape(ctx, x, cloud.y, cloud.w, cloud.h, cloudColor, cloud.a);
+            }
+          }
+        }
+
         /**
          * Draws a seamless layer with temporal sub-pixel blending.
          * Two crisp copies one backing pixel apart are alpha-weighted so slow
@@ -1531,50 +1615,62 @@
          */
         render(ctx, width, height) {
           this.init();
-
           const targetW = Math.max(1, Math.floor(width || ctx.canvas.width || this.viewportWidth));
           const targetH = Math.max(1, Math.floor(height || ctx.canvas.height || this.viewportHeight));
-
-          if (targetW !== this.viewportWidth || targetH !== this.viewportHeight) {
-            this.resize(targetW, targetH);
-          }
+          if (targetW !== this.viewportWidth || targetH !== this.viewportHeight) this.resize(targetW, targetH);
 
           const bCtx = this.bufferCtx;
           const logicalW = Math.max(1, Math.floor(this.bufferCanvas.width / this.renderScale));
+          const state = this._getSkyState();
           bCtx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
-          bCtx.imageSmoothingEnabled = false;
-
-          // IMPORTANT: this is a reusable transparent buffer. Clear every old
-          // frame before drawing the current camera positions, otherwise the
-          // previous positions of transparent layers remain as visual trails.
+          bCtx.imageSmoothingEnabled = true;
           bCtx.clearRect(0, 0, logicalW, LOGICAL_HEIGHT);
 
-          // Moon and stars stay fixed. Clouds have their own camera parallax
-          // plus slow wind drift, while landscape layers blend sub-pixel travel.
-          for (let i = 0; i < LAYER_ORDER.length; i++) {
-            const name = LAYER_ORDER[i];
-            const surface = this.layers[name];
-            const speed = this.speeds[name];
-            const windOffset = name === "clouds" ? this.elapsedTime * this.cloudWindSpeed : 0;
-
-            this._drawWrappedLayer(bCtx, surface, speed, logicalW, windOffset);
+          this._drawGradientSky(bCtx, logicalW, state);
+          this._drawCelestial(bCtx, logicalW, state);
+          const starAlpha = Math.max(0, Math.min(1, 1.08 - state.daylight * 1.72));
+          if (starAlpha > 0.01) {
+            bCtx.save();
+            bCtx.globalAlpha = starAlpha;
+            bCtx.imageSmoothingEnabled = false;
+            this._drawWrappedLayer(bCtx, this.layers.sky, 0, logicalW);
+            bCtx.restore();
           }
 
-          // Blit crisp logical pixel-art buffer to destination canvas with nearest-neighbor scaling
+          bCtx.imageSmoothingEnabled = true;
+          this._drawClouds(bCtx, logicalW, state);
+          bCtx.imageSmoothingEnabled = false;
+          for (const name of ["far", "distantForest", "midground", "near", "foreground"]) {
+            this._drawWrappedLayer(bCtx, this.layers[name], this.speeds[name], logicalW);
+          }
+
+          if (state.warmth > 0.55) {
+            bCtx.save();
+            bCtx.globalCompositeOperation = "screen";
+            bCtx.globalAlpha = 0.035 + state.warmth * 0.035;
+            bCtx.fillStyle = "#d68d70";
+            bCtx.fillRect(0, 0, logicalW, LOGICAL_HEIGHT);
+            bCtx.restore();
+          } else if (state.daylight > 0.55) {
+            bCtx.save();
+            bCtx.globalCompositeOperation = "screen";
+            bCtx.globalAlpha = 0.025 + state.daylight * 0.025;
+            bCtx.fillStyle = "#a8cad8";
+            bCtx.fillRect(0, 0, logicalW, LOGICAL_HEIGHT);
+            bCtx.restore();
+          } else {
+            bCtx.save();
+            bCtx.globalCompositeOperation = "multiply";
+            bCtx.globalAlpha = 0.045;
+            bCtx.fillStyle = "#17243d";
+            bCtx.fillRect(0, 0, logicalW, LOGICAL_HEIGHT);
+            bCtx.restore();
+          }
+
           ctx.save();
           ctx.imageSmoothingEnabled = false;
           ctx.clearRect(0, 0, targetW, targetH);
-          ctx.drawImage(
-            this.bufferCanvas,
-            0,
-            0,
-            this.bufferCanvas.width,
-            this.bufferCanvas.height,
-            0,
-            0,
-            targetW,
-            targetH
-          );
+          ctx.drawImage(this.bufferCanvas, 0, 0, this.bufferCanvas.width, this.bufferCanvas.height, 0, 0, targetW, targetH);
           ctx.restore();
         }
       }

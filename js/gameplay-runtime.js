@@ -610,7 +610,8 @@
       const meta = this.getAssetMeta(name);
       if (!meta || !global.RoninAssetPack) return;
       const x = round((worldX - this.renderCameraX) * this.renderScale) / this.renderScale;
-      const y = round(bottomY - meta.height * scale);
+      const visibleBottom = meta.opaqueBounds?.bottom ?? meta.height;
+      const y = round(bottomY - visibleBottom * scale);
       if (x + meta.width * scale < -64 || x > this.width + 64) return;
       global.RoninAssetPack.drawAsset(ctx, name, x, y, scale, options);
     }

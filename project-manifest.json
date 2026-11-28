@@ -25,6 +25,7 @@
     "weather": { "api": "RoninWeatherSystem", "features": ["rain planes", "roof drips", "splashes", "puddle ripples", "mist"], "status": "single shared instance" },
     "hud": { "html": "modules/hud/index.html", "css": "modules/hud/css/ronin-hud.css", "js": "js/ronin-hud-runtime.js", "api": "RoninHUD", "status": "integrated into gameplay" }
   },
-  "controls": { "move": "A/D or arrows", "jump": "W/Space/Up", "dash": "Shift", "roll": "S/Down", "katana": "J", "kunai": "K", "lightning": "L", "interact": "E", "pause": "Escape" },
+  "controls": { "move": "A/D or arrows", "jump": "W/Space/Up", "dash": "C or Shift", "roll": "S/Down", "katana": "Z", "kunai": "X", "super": "Hold L to charge and release automatically", "interact": "E", "pause": "Escape" },
+  "environment": { "sky": "smooth dynamic gradient", "cycle": "automatic 9-minute day/night", "clouds": "independent continuous wind drift" },
   "save": { "type": "localStorage", "key": "ronin_save_v1", "status": "local browser position save" }
 }

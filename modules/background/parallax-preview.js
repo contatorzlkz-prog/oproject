@@ -4,6 +4,7 @@
   const canvas = document.getElementById("parallax-viewport");
   const ctx = canvas.getContext("2d", { alpha: false });
   const camReadout = document.getElementById("cam-readout");
+  const timeReadout = document.getElementById("time-readout");
   const bg = window.RoninParallaxBackground;
   if (!canvas || !ctx || !bg) return;
 
@@ -157,6 +158,8 @@
       camReadout.textContent = "CÂMERA X: " + rounded;
       lastShownCamX = rounded;
     }
+    const timeState = bg.getTimeState?.();
+    if (timeReadout && timeState) timeReadout.textContent = timeState.label;
     requestAnimationFrame(frame);
   }
 
