@@ -69,3 +69,12 @@ Primeira fatia jogável integrada, executada no navegador com Canvas 2D e módul
 - Parallax buffer is rendered at matching integer density; at 2x, camera offsets can advance in half-logical-pixel increments.
 - Rain and mist use the same pixel scale for crisp output.
 - Visual confirmation remains pending on the user's browser.
+
+
+## Cloud movement and clean ground effects
+
+- Split the original sky art into a stationary sky plane (moon/stars) and a dedicated moving cloud plane. Cloud motion combines a small camera-parallax factor with continuous ambient wind drift.
+- Added temporal sub-pixel blending to wrapped parallax layers: two crisp positions one backing pixel apart are alpha-weighted, avoiding multi-frame holds in slow layers.
+- Increased the speed of distant planes slightly while preserving 1:1 movement for the ground-attached near/foreground planes.
+- Removed random airborne one-pixel splashes from rock and dry-flagstone rain collisions. Roof drips only create a ripple when they land in a real puddle.
+- Replaced 16 isolated ripple dots with a short connected pixel-art water ring.

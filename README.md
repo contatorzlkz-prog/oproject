@@ -38,9 +38,9 @@ Em dispositivos com toque, os controles aparecem durante o gameplay.
 
 - Menu principal, configurações, créditos e transição cinematográfica.
 - Personagem original de 96×96 pixels com **13 animações e 72 quadros** (idle, corrida, salto, queda, aterrissagem, dash, rolagem, dano, katana, kunai e poderes elétricos).
-- Motor de parallax com seis camadas e câmera horizontal.
+- Motor de parallax com sete planos, incluindo nuvens móveis independentes da lua/estrelas, câmera horizontal e interpolação subpixel das camadas.
 - Asset Pack com **53 sprites e 79 frames**, usado para montar o mundo: torii, lanternas, bambu, árvores, altar, cercas, caixas e plataformas de pedra/madeira.
-- Sistema único de clima reutilizado no menu e no gameplay: chuva em planos de profundidade, goteiras, respingos, ondulações em poças e névoa.
+- Sistema único de clima reutilizado no menu e no gameplay: chuva em planos de profundidade, goteiras e ondulações conectadas apenas nas poças; pedras e piso seco não geram pixels de respingo soltos.
 - HUD modular, inicializado apenas quando a partida começa, com vida, arma, nome da região, prompt de interação e pausa.
 - Movimento, física básica, pulo, colisão com plataformas, dash, rolagem, efeitos visuais de katana, kunai e raio.
 - Interação com altar e salvamento local da posição do jogador (`localStorage`).

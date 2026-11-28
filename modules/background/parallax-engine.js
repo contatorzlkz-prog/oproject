@@ -268,15 +268,17 @@
       // otherwise crates, posts and the floor visibly slide against each other.
       const DEFAULT_LAYER_SPEEDS = Object.freeze({
         sky:           0.00,
-        far:           0.08,
-        distantForest: 0.18,
-        midground:     0.38,
+        clouds:        0.035,
+        far:           0.12,
+        distantForest: 0.25,
+        midground:     0.45,
         near:          1.00,
         foreground:    1.00
       });
 
       const LAYER_ORDER = [
         "sky",
+        "clouds",
         "far",
         "distantForest",
         "midground",
@@ -363,6 +365,16 @@
           }
         }
 
+                surf.commit();
+        return surf;
+      }
+
+      /**
+       * LAYER 2: CLOUDS — independent slow wind drift over a fixed moon and stars.
+       * The art is unchanged from the original sky; only its motion is separated.
+       */
+      function buildCloudLayer() {
+        const surf = new PixelSurface(TILE_WIDTH, LOGICAL_HEIGHT, true);
         // Stratified pixel-cluster twilight clouds
         const cloudSpecs = [
           { x: 90,  y: 44, w: 120, h: 10 },
@@ -375,7 +387,7 @@
           { x: 650, y: 122, w: 240, h: 16 },
           { x: 1150, y: 116, w: 220, h: 14 }
         ];
-
+        
         cloudSpecs.forEach((c, idx) => {
           const steps = Math.floor(c.w / 10);
           for (let s = 0; s < steps; s++) {
@@ -394,16 +406,15 @@
             });
           }
         });
-
+        
+        
         surf.commit();
         return surf;
       }
 
       /**
-       * LAYER 2: FAR (Speed: 0.08)
-       * Distant Japanese mountain ranges with craggy ridges, atmospheric
-       * perspective (#13192b, #1e2d4a, #273b61, #343d4f), dithered valley fog,
-       * and a tiny distant mountain-top pagoda silhouette.
+       * LAYER 3: FAR (Speed: 0.12)
+       * Distant Japanese mountain ranges with atmospheric perspective.
        */
       function buildFarMountainsLayer() {
         const surf = new PixelSurface(TILE_WIDTH, LOGICAL_HEIGHT, true);
@@ -1352,6 +1363,7 @@
         constructor() {
           this.cameraX = 0;
           this.elapsedTime = 0;
+          this.cloudWindSpeed = 8;
           this.viewportWidth = 960;
           this.viewportHeight = 540;
           this.renderScale = 1;
@@ -1375,6 +1387,7 @@
         init() {
           if (this._initialized) return;
           this.layers.sky = buildSkyLayer();
+          this.layers.clouds = buildCloudLayer();
           this.layers.far = buildFarMountainsLayer();
           this.layers.distantForest = buildDistantForestLayer();
           this.layers.midground = buildMidgroundLayer();
@@ -1480,17 +1493,36 @@
         }
 
         /**
-         * Draws a single seamless wrapping layer onto targetCtx at logicalW.
+         * Draws a seamless layer with temporal sub-pixel blending.
+         * Two crisp copies one backing pixel apart are alpha-weighted so slow
+         * distant planes do not sit still for several frames and then jump.
          */
         _drawWrappedLayer(targetCtx, layerSurface, speed, logicalW, extraOffset = 0) {
           const scrollX = this.cameraX * speed + extraOffset;
-          // Positive modulo ensures seamless tiling for both positive & negative cameraX
-          const offset = ((scrollX % TILE_WIDTH) + TILE_WIDTH) % TILE_WIDTH;
-          let drawX = -Math.round(offset * this.renderScale) / this.renderScale;
+          const backingScroll = scrollX * this.renderScale;
+          const basePixel = Math.floor(backingScroll);
+          const fraction = backingScroll - basePixel;
+          const tileWidthBacking = TILE_WIDTH * this.renderScale;
 
-          while (drawX < logicalW) {
-            targetCtx.drawImage(layerSurface.canvas, drawX, 0);
-            drawX += TILE_WIDTH;
+          const drawAtBackingPixel = (pixelOffset, alpha) => {
+            if (alpha <= 0.001) return;
+            const normalized = ((pixelOffset % tileWidthBacking) + tileWidthBacking) % tileWidthBacking;
+            let drawX = -normalized / this.renderScale;
+
+            targetCtx.save();
+            targetCtx.globalAlpha = alpha;
+            while (drawX < logicalW) {
+              targetCtx.drawImage(layerSurface.canvas, drawX, 0);
+              drawX += TILE_WIDTH;
+            }
+            targetCtx.restore();
+          };
+
+          if (fraction < 0.001) {
+            drawAtBackingPixel(basePixel, 1);
+          } else {
+            drawAtBackingPixel(basePixel, 1 - fraction);
+            drawAtBackingPixel(basePixel + 1, fraction);
           }
         }
 
@@ -1517,15 +1549,15 @@
           // previous positions of transparent layers remain as visual trails.
           bCtx.clearRect(0, 0, logicalW, LOGICAL_HEIGHT);
 
-          // Keep the moon, stars and sky texture anchored. Drifting the entire
-          // sky canvas made the moon slide with the cloud sheet and looked like
-          // the whole world was moving independently of the camera.
+          // Moon and stars stay fixed. Clouds have their own camera parallax
+          // plus slow wind drift, while landscape layers blend sub-pixel travel.
           for (let i = 0; i < LAYER_ORDER.length; i++) {
             const name = LAYER_ORDER[i];
             const surface = this.layers[name];
             const speed = this.speeds[name];
+            const windOffset = name === "clouds" ? this.elapsedTime * this.cloudWindSpeed : 0;
 
-            this._drawWrappedLayer(bCtx, surface, speed, logicalW);
+            this._drawWrappedLayer(bCtx, surface, speed, logicalW, windOffset);
           }
 
           // Blit crisp logical pixel-art buffer to destination canvas with nearest-neighbor scaling

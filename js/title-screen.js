@@ -543,9 +543,7 @@
                 for (let r = 0; r < rocks.length; r++) {
                   const rk = rocks[r];
                   if (d.x >= rk.x && d.x <= rk.x + rk.w && d.y >= rk.y && d.y <= rk.y + 4) {
-                    if (Math.random() < 0.4) {
-                      this.spawnSplash(d.x, rk.y, PALETTE.SLATE_MID);
-                    }
+                    // Solid rocks absorb the drop; no stray one-pixel particles.
                     collided = true;
                     break;
                   }
@@ -566,9 +564,9 @@
                     break;
                   }
                 }
-                if (!inPuddle && Math.random() < 0.32) {
-                  this.spawnSplash(d.x, this.groundY, PALETTE.SLATE_MID);
-                }
+                // Dry flagstones absorb the drop quietly. Only real puddles
+                // generate visible water motion, keeping the path free of
+                // random airborne pixels.
                 collided = true;
               }
 
@@ -598,7 +596,8 @@
               drip.vy += 290 * dt;
               drip.y += drip.vy * dt;
               if (drip.y >= drip.targetY) {
-                this.spawnSplash(drip.x, drip.targetY, PALETTE.SLATE_LIGHT);
+                const puddle = this.puddles.find((item) => drip.x >= item.x && drip.x <= item.x + item.w);
+                if (puddle) this.spawnRipple(drip.x, drip.targetY);
                 drip.active = false;
               }
             }
@@ -711,15 +710,17 @@
               const col = alphaRatio > 0.45 ? PALETTE.SLATE_LIGHT : PALETTE.SLATE_DARK;
               const cx = snapX(r.x - cameraX);
               const cy = Math.round(r.y);
-              const rx = Math.round(r.radius);
-              const ry = Math.max(1, Math.round(rx * 0.32));
+              const rx = Math.max(2, Math.round(r.radius));
+              const ry = Math.max(1, Math.round(rx * 0.24));
+              const pixel = 1 / this.pixelScale;
               ctx.fillStyle = col;
-              for (let a = 0; a < 16; a++) {
-                const theta = (a / 16) * Math.PI * 2;
-                const px = cx + Math.round(Math.cos(theta) * rx);
-                const py = cy + Math.round(Math.sin(theta) * ry);
-                ctx.fillRect(px, py, 1 / this.pixelScale, 1 / this.pixelScale);
-              }
+              // Four connected sides read as a tiny water ring, not loose dots.
+              const lineX = snapX(cx - rx + 1);
+              const lineW = Math.max(pixel, (rx * 2 - 1));
+              ctx.fillRect(lineX, cy - ry, lineW, pixel);
+              ctx.fillRect(lineX, cy + ry, lineW, pixel);
+              ctx.fillRect(snapX(cx - rx), cy, pixel, pixel);
+              ctx.fillRect(snapX(cx + rx), cy, pixel, pixel);
             }
 
             // Low ground mist shares the same world-space bands and wrap logic.

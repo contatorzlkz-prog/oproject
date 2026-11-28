@@ -19,3 +19,12 @@ The 270px logical canvas was styled to fill 100vw × 100vh. Common viewport heig
 - JavaScript syntax checks passed for title-screen.js, gameplay-runtime.js and parallax-engine.js.
 - Static integration checks confirm that CSS no longer stretches the canvas to 100vw/100vh and that backing dimensions and transforms use a single scale.
 - Browser visual confirmation is required at the user's target resolution. Letterboxing is intentional and should not be replaced by fractional stretching.
+
+
+## Cloud movement and clean ground effects
+
+- Split the original sky art into a stationary sky plane (moon/stars) and a dedicated moving cloud plane. Cloud motion combines a small camera-parallax factor with continuous ambient wind drift.
+- Added temporal sub-pixel blending to wrapped parallax layers: two crisp positions one backing pixel apart are alpha-weighted, avoiding multi-frame holds in slow layers.
+- Increased the speed of distant planes slightly while preserving 1:1 movement for the ground-attached near/foreground planes.
+- Removed random airborne one-pixel splashes from rock and dry-flagstone rain collisions. Roof drips only create a ripple when they land in a real puddle.
+- Replaced 16 isolated ripple dots with a short connected pixel-art water ring.
