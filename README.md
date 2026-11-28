@@ -24,11 +24,11 @@ Use um servidor local em vez de abrir o HTML diretamente com `file://`, para man
 |---|---|
 | A / D ou ← / → | Mover |
 | W / Espaço / ↑ | Pular |
-| Shift | Dash |
+| C / Shift | Dash |
 | S / ↓ | Rolar |
-| J | Katana / combo |
-| K | Arremessar kunai |
-| L | Ataque elétrico |
+| Z | Katana / combo |
+| X | Arremessar kunai |
+| L (segurar) | Carregar e executar o super golpe |
 | E | Interagir com o altar |
 | Esc | Pausar / voltar |
 

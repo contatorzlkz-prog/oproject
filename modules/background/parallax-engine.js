@@ -268,7 +268,7 @@
       // otherwise crates, posts and the floor visibly slide against each other.
       const DEFAULT_LAYER_SPEEDS = Object.freeze({
         sky:           0.00,
-        clouds:        0.035,
+        clouds:        0.05,
         far:           0.12,
         distantForest: 0.25,
         midground:     0.45,
@@ -1363,7 +1363,7 @@
         constructor() {
           this.cameraX = 0;
           this.elapsedTime = 0;
-          this.cloudWindSpeed = 8;
+          this.cloudWindSpeed = 16;
           this.viewportWidth = 960;
           this.viewportHeight = 540;
           this.renderScale = 1;
@@ -1540,7 +1540,7 @@
           }
 
           const bCtx = this.bufferCtx;
-          const logicalW = this.bufferCanvas.width;
+          const logicalW = Math.max(1, Math.floor(this.bufferCanvas.width / this.renderScale));
           bCtx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
           bCtx.imageSmoothingEnabled = false;
 
@@ -1568,8 +1568,8 @@
             this.bufferCanvas,
             0,
             0,
-            logicalW * this.renderScale,
-            LOGICAL_HEIGHT * this.renderScale,
+            this.bufferCanvas.width,
+            this.bufferCanvas.height,
             0,
             0,
             targetW,

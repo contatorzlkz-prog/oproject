@@ -10,7 +10,7 @@
   const WORLD_WIDTH = 2304;
   const GROUND_Y = 220;
   const GRAVITY = 470;
-  const MOVE_SPEED = 96;
+  const MOVE_SPEED = 104;
   const JUMP_SPEED = -205;
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -23,6 +23,7 @@
       this.clock = 0;
       this.locked = false;
       this.comboBuffered = false;
+      this.frozen = false;
     }
 
     play(id, locked = false) {
@@ -35,11 +36,12 @@
       this.frame = 0;
       this.clock = 0;
       this.locked = Boolean(locked);
+      this.frozen = false;
     }
 
     update(dt, player, onFrame) {
       const spec = global.RoninCharacterSprites?.getAnimation(this.id);
-      if (!spec) return;
+      if (!spec || this.frozen) return;
       this.clock += dt;
       const frameDuration = 1 / Math.max(1, spec.fps || 8);
       let safety = 0;
@@ -97,6 +99,10 @@
       this.decorMeta = new Map();
       this.fx = { slashes: [], kunais: [], sparks: [], dust: [] };
       this.lastAnimFrame = 'idle:0';
+      this.superCharge = 0;
+      this.superCooldown = 0;
+      this.superCharging = false;
+      this.superUsedUntilRelease = false;
 
       // One-way ledges assembled from the actual supplied terrain sprites.
       this.platforms = [
@@ -232,6 +238,11 @@
       this.fx.kunais.length = 0;
       this.fx.sparks.length = 0;
       this.fx.dust.length = 0;
+      this.superCharge = 0;
+      this.superCooldown = 0;
+      this.superCharging = false;
+      this.superUsedUntilRelease = false;
+      this.animator.frozen = false;
       this.cameraX = 0;
       this.targetCameraX = 0;
       this.cameraVelocityX = 0;
@@ -258,6 +269,11 @@
       for (const key of Object.keys(this.controller.inputState || {})) this.controller.inputState[key] = false;
       this.player = this.createPlayer(132, GROUND_Y);
       this.animator.play('idle', false);
+      this.superCharge = 0;
+      this.superCooldown = 0;
+      this.superCharging = false;
+      this.superUsedUntilRelease = false;
+      this.animator.frozen = false;
       this.cameraX = 0;
       this.targetCameraX = 0;
       this.cameraVelocityX = 0;
@@ -350,13 +366,46 @@
       const moveDir = (input.left ? -1 : 0) + (input.right ? 1 : 0);
       if (moveDir) p.facing = moveDir;
 
+      // L charges the existing lightning2 animation, then releases its cleave.
+      this.superCooldown = Math.max(0, this.superCooldown - dt);
+      if (!input.superHeld) this.superUsedUntilRelease = false;
+
+      if (input.superHeld && !this.superUsedUntilRelease && !this.superCharging &&
+          this.superCooldown <= 0 && !this.animator.locked && p.onGround) {
+        this.superCharging = true;
+        this.superCharge = 0;
+        this.animator.play('lightning2', true);
+        this.animator.frame = 3;
+        this.animator.clock = 0;
+        this.animator.frozen = true;
+      }
+
+      if (this.superCharging) {
+        if (!input.superHeld) {
+          this.superCharging = false;
+          this.superCharge = 0;
+          this.animator.frozen = false;
+          this.animator.locked = false;
+        } else {
+          this.superCharge += dt;
+          if (this.superCharge >= 0.72) {
+            this.superCharging = false;
+            this.superUsedUntilRelease = true;
+            this.superCooldown = 4.2;
+            this.animator.frozen = false;
+            this.animator.frame = 3;
+            this.animator.clock = 0;
+          }
+        }
+      }
+
       // One-shot actions are consumed here, so a held key cannot retrigger forever.
       if (input.jump && p.onGround && p.jumpReleased && !this.animator.locked) {
         p.vy = JUMP_SPEED;
         p.onGround = false;
         p.jumpReleased = false;
         this.animator.play('jump', false);
-        this.spawnDust(p.x, p.y, 5);
+        this.spawnDust(p.x, p.y, 2);
         this.playStepSound();
       }
       if (!input.jump) p.jumpReleased = true;
@@ -364,27 +413,28 @@
       if (input.dash && p.dashTime <= 0 && !this.animator.locked) {
         p.dashTime = 0.19;
         this.animator.play('dash', true);
-        this.spawnDust(p.x, p.y, 7);
+        this.spawnDust(p.x, p.y, 2);
       }
       if (input.roll && p.onGround && p.rollTime <= 0 && !this.animator.locked) {
         p.rollTime = 0.42;
         this.animator.play('roll', true);
-        this.spawnDust(p.x, p.y, 5);
+        this.spawnDust(p.x, p.y, 2);
       }
       const bufferAction = (id) => {
         this.pendingAction = id;
         this.pendingActionUntil = this.time + 0.45;
       };
-      if (input.attack) {
+      const superBusy = this.superCharging || (this.animator.id === 'lightning2' && this.animator.locked);
+      if (input.attack && !superBusy) {
         if (this.animator.id === 'attack1' && this.animator.locked) this.animator.comboBuffered = true;
         else if (!this.animator.locked) this.animator.play('attack1', true);
         else bufferAction('attack1');
       }
-      if (input.kunai) {
+      if (input.kunai && !superBusy) {
         if (!this.animator.locked) this.animator.play('throw', true);
         else bufferAction('throw');
       }
-      if (input.lightning) {
+      if (input.lightning && !superBusy) {
         if (!this.animator.locked) this.animator.play('lightning1', true);
         else bufferAction('lightning1');
       }
@@ -415,9 +465,9 @@
         p.vx *= Math.pow(0.2, dt);
       } else {
         const target = moveDir * MOVE_SPEED;
-        const acceleration = p.onGround ? 13 : 7;
+        const acceleration = moveDir ? (p.onGround ? 17 : 7) : (p.onGround ? 22 : 3);
         p.vx += (target - p.vx) * Math.min(1, dt * acceleration);
-        if (!moveDir && Math.abs(p.vx) < 3) p.vx = 0;
+        if (!moveDir && Math.abs(p.vx) < 2.5) p.vx = 0;
       }
 
       p.x = clamp(p.x + p.vx * dt, 16, WORLD_WIDTH - 16);
@@ -436,8 +486,7 @@
           p.rollTime = 0;
           this.animator.locked = false;
           this.animator.play('landing', true);
-          this.spawnDust(p.x, p.y, 6);
-          global.RoninWeatherSystem?.spawnSplash(p.x, p.y, '#8699ad');
+          this.spawnDust(p.x, p.y, 2);
           this.playStepSound();
         }
       } else {
@@ -475,13 +524,15 @@
 
     onAnimationFrame(id, frame) {
       const p = this.player;
-      if (id === 'run' && (frame === 0 || frame === 4)) this.spawnDust(p.x - p.facing * 5, p.y, 2);
+      if (id === 'run' && (frame === 0 || frame === 4)) this.spawnDust(p.x - p.facing * 5, p.y, 1);
       if (id === 'attack1' && frame === 2) this.fx.slashes.push({ x: p.x + p.facing * 12, y: p.y - 43, dir: p.facing, age: 0, max: 0.24, kind: 'horizontal' });
       if (id === 'attack2' && frame === 2) this.fx.slashes.push({ x: p.x + p.facing * 14, y: p.y - 48, dir: p.facing, age: 0, max: 0.27, kind: 'diagonal' });
       if (id === 'throw' && frame === 2) this.fx.kunais.push({ x: p.x + p.facing * 16, y: p.y - 47, vx: p.facing * 220, vy: -12, age: 0, trail: [] });
       if (id === 'lightning1' && frame === 2) {
-        this.fx.slashes.push({ x: p.x + p.facing * 35, y: p.y - 48, dir: p.facing, age: 0, max: 0.20, kind: 'electric' });
-        for (let i = 0; i < 10; i++) this.fx.sparks.push({ x: p.x + p.facing * (12 + Math.random() * 55), y: p.y - 35 + Math.random() * 24, vx: p.facing * (20 + Math.random() * 45), vy: -30 + Math.random() * 40, age: 0, max: .22 + Math.random() * .12 });
+        this.fx.slashes.push({ x: p.x + p.facing * 30, y: p.y - 48, dir: p.facing, age: 0, max: 0.22, kind: 'electric' });
+      }
+      if (id === 'lightning2' && frame === 4) {
+        this.fx.slashes.push({ x: p.x + p.facing * 24, y: p.y - 46, dir: p.facing, age: 0, max: 0.38, kind: 'super' });
       }
     }
 
@@ -611,12 +662,21 @@
       const cx = round((slash.x - this.renderCameraX) * this.renderScale) / this.renderScale;
       if (slash.kind === 'electric') {
         ctx.fillStyle = '#00b8d4';
-        for (let i = 0; i < 11; i++) {
+        for (let i = 0; i < 8; i++) {
           const px = cx + slash.dir * (i * 5);
-          const py = round(slash.y + Math.sin(i * 1.5 + t * 9) * 5);
+          const py = round(slash.y + Math.sin(i * 1.5 + t * 7) * 4);
           ctx.fillRect(px, py, 2, 2);
-          if (i % 3 === 0) ctx.fillRect(px + slash.dir * 2, py - 3, 1, 3);
         }
+      } else if (slash.kind === 'super') {
+        ctx.fillStyle = '#b8c7db';
+        for (let i = 0; i < 13; i++) {
+          const u = i / 12;
+          const px = cx + slash.dir * (6 + u * 66);
+          const py = round(slash.y - Math.sin(u * Math.PI) * 19);
+          ctx.fillRect(round(px), py, 2, 2);
+        }
+        ctx.fillStyle = '#e2d3b3';
+        ctx.fillRect(round(cx + slash.dir * 69), round(slash.y - 2), 3, 2);
       } else {
         ctx.fillStyle = '#e2d3b3';
         for (let i = 0; i < 16; i++) {

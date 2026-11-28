@@ -327,8 +327,8 @@
           this.intensity = 'normal';
           this.pixelScale = 1;
           this.MAX_DROPS = 260;
-          this.MAX_SPLASHES = 85;
-          this.MAX_RIPPLES = 34;
+          this.MAX_SPLASHES = 48;
+          this.MAX_RIPPLES = 14;
           this.MAX_DRIPS = 24;
 
           this.drops = [];
@@ -558,7 +558,7 @@
                   const pud = this.puddles[p];
                   if (d.x >= pud.x && d.x <= pud.x + pud.w) {
                     inPuddle = true;
-                    if (Math.random() < 0.35) {
+                    if (Math.random() < 0.18) {
                       this.spawnRipple(d.x, this.groundY + 1);
                     }
                     break;
@@ -673,6 +673,7 @@
             if (d.plane !== planeIndex) continue;
             const x0 = snapX(d.x - cameraX * parallaxFactor);
             const y0 = Math.round(d.y);
+            if (planeIndex === 1 && y0 >= this.groundY - 14) continue;
             if (x0 < -16 || x0 > this.worldWidth + 16) continue;
             const x1 = snapX(x0 - sinA * d.length);
             const y1 = Math.round(y0 - cosA * d.length);
@@ -723,8 +724,8 @@
               ctx.fillRect(snapX(cx + rx), cy, pixel, pixel);
             }
 
-            // Low ground mist shares the same world-space bands and wrap logic.
-            this.renderMistBands(ctx, 1, cameraX, 0.65, 'rgba(20, 31, 48, 0.27)');
+            // Low ground mist is omitted so loose-looking pixels do not slide
+            // along the bottom edge of the playable path.
           }
         }
       }
@@ -1286,7 +1287,7 @@
           };
 
           // Input state for gameplay demo
-          this.inputState = { left: false, right: false, jump: false, dash: false, roll: false, attack: false, kunai: false, lightning: false, interact: false };
+          this.inputState = { left: false, right: false, jump: false, dash: false, roll: false, attack: false, kunai: false, lightning: false, superHeld: false, interact: false };
 
           this.scene = new RoninScene();
           this.renderScale = 1;
@@ -1296,6 +1297,9 @@
           this._boundResize = this._handleResize.bind(this);
           this._boundKeyDown = this._handleKeyDown.bind(this);
           this._boundKeyUp = this._handleKeyUp.bind(this);
+          this._boundBlur = () => {
+            Object.keys(this.inputState).forEach((key) => { this.inputState[key] = false; });
+          };
         }
 
         init(options = {}) {
@@ -1313,6 +1317,7 @@
           window.addEventListener('resize', this._boundResize);
           window.addEventListener('keydown', this._boundKeyDown);
           window.addEventListener('keyup', this._boundKeyUp);
+          window.addEventListener('blur', this._boundBlur);
 
           // Unlock Web Audio on first user gesture
           const unlockOnce = () => {
@@ -1386,6 +1391,7 @@
           window.removeEventListener('resize', this._boundResize);
           window.removeEventListener('keydown', this._boundKeyDown);
           window.removeEventListener('keyup', this._boundKeyUp);
+          window.removeEventListener('blur', this._boundBlur);
         }
 
         _checkSaveExists() {
@@ -1798,12 +1804,12 @@
             if (code === 'ArrowLeft' || code === 'KeyA') this.inputState.left = true;
             if (code === 'ArrowRight' || code === 'KeyD') this.inputState.right = true;
             if (code === 'ArrowUp' || code === 'KeyW' || code === 'Space') this.inputState.jump = true;
+            if (code === 'KeyL') this.inputState.superHeld = true;
             if (!e.repeat) {
-              if (code === 'ShiftLeft' || code === 'ShiftRight') this.inputState.dash = true;
+              if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyC') this.inputState.dash = true;
               if (code === 'KeyS' || code === 'ArrowDown') this.inputState.roll = true;
-              if (code === 'KeyJ') this.inputState.attack = true;
-              if (code === 'KeyK') this.inputState.kunai = true;
-              if (code === 'KeyL') this.inputState.lightning = true;
+              if (code === 'KeyZ') this.inputState.attack = true;
+              if (code === 'KeyX') this.inputState.kunai = true;
               if (code === 'KeyE') this.inputState.interact = true;
             }
             return;
@@ -1863,6 +1869,7 @@
           if (code === 'ArrowLeft' || code === 'KeyA') this.inputState.left = false;
           if (code === 'ArrowRight' || code === 'KeyD') this.inputState.right = false;
           if (code === 'ArrowUp' || code === 'KeyW' || code === 'Space') this.inputState.jump = false;
+          if (code === 'KeyL') this.inputState.superHeld = false;
         }
 
         _bindGameplayEvents() {
