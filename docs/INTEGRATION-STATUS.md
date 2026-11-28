@@ -60,3 +60,12 @@ Primeira fatia jogável integrada, executada no navegador com Canvas 2D e módul
 - Duplicate parallax mist removed; one world-space mist system is distributed and wrapped across the full playable world.
 - Rain and impact rendering are unchanged.
 - Browser visual confirmation remains pending after this commit.
+
+
+## Integer pixel camera output
+
+- Main canvas uses the largest integer presentation scale that fits the viewport; CSS no longer stretches the logical scene to arbitrary fractional dimensions.
+- Runtime objects and parallax layers share the same backing-pixel quantization.
+- Parallax buffer is rendered at matching integer density; at 2x, camera offsets can advance in half-logical-pixel increments.
+- Rain and mist use the same pixel scale for crisp output.
+- Visual confirmation remains pending on the user's browser.

@@ -82,6 +82,7 @@
       this.cameraX = 0;
       this.targetCameraX = 0;
       this.cameraVelocityX = 0;
+      this.renderScale = Math.max(1, Math.floor(global.RoninPixelScale || 1));
       this.renderCameraX = 0;
       this.mode = 'title';
       this.wasTransitioning = false;
@@ -169,9 +170,12 @@
     resize(width, height) {
       this.width = Math.max(320, Math.floor(width || 480));
       this.height = Math.max(180, Math.floor(height || 270));
+      this.renderScale = Math.max(1, Math.floor(global.RoninPixelScale || this.renderScale || 1));
       if (global.RoninParallaxBackground) {
+        global.RoninParallaxBackground.setRenderScale?.(this.renderScale);
         global.RoninParallaxBackground.resize(this.width, this.height);
       }
+      global.RoninWeatherSystem?.setPixelScale?.(this.renderScale);
       this.configureWorldSurfaces();
     }
 
@@ -199,7 +203,7 @@
       }
 
       this.cameraX = clamp(this.cameraX, 0, maxCameraX);
-      this.renderCameraX = round(this.cameraX);
+      this.renderCameraX = round(this.cameraX * this.renderScale) / this.renderScale;
     }
 
     configureWorldSurfaces() {
@@ -554,7 +558,7 @@
     drawAsset(ctx, name, worldX, bottomY, scale = 1, options = {}) {
       const meta = this.getAssetMeta(name);
       if (!meta || !global.RoninAssetPack) return;
-      const x = round(worldX - this.renderCameraX);
+      const x = round((worldX - this.renderCameraX) * this.renderScale) / this.renderScale;
       const y = round(bottomY - meta.height * scale);
       if (x + meta.width * scale < -64 || x > this.width + 64) return;
       global.RoninAssetPack.drawAsset(ctx, name, x, y, scale, options);
@@ -571,7 +575,7 @@
       if (platform.units >= 5) supportXs.splice(1, 0, platform.x + width / 2 - 16);
 
       for (const worldX of supportXs) {
-        const screenX = worldX - this.renderCameraX;
+        const screenX = round((worldX - this.renderCameraX) * this.renderScale) / this.renderScale;
         if (screenX < -48 || screenX > this.width + 48) continue;
         this.drawAsset(ctx, 'arch_wooden_post', worldX, supportBottom, scale);
       }
@@ -579,7 +583,7 @@
 
     drawPlatforms(ctx) {
       for (const pl of this.platforms) {
-        const left = pl.x - this.renderCameraX;
+        const left = round((pl.x - this.renderCameraX) * this.renderScale) / this.renderScale;
         const span = pl.units * 32;
         if (left > this.width + 48 || left + span < -48) continue;
 
@@ -587,7 +591,7 @@
         this.drawPlatformSupports(ctx, pl);
 
         for (let i = 0; i < pl.units; i++) {
-          const x = pl.x + i * 32 - this.renderCameraX;
+          const x = round((pl.x + i * 32 - this.renderCameraX) * this.renderScale) / this.renderScale;
           if (x < -36 || x > this.width + 36) continue;
           global.RoninAssetPack?.drawAsset(ctx, pl.tile, round(x), pl.y, 1);
         }
@@ -604,7 +608,7 @@
       const alpha = 1 - t;
       ctx.save();
       ctx.globalAlpha = alpha;
-      const cx = round(slash.x - this.renderCameraX);
+      const cx = round((slash.x - this.renderCameraX) * this.renderScale) / this.renderScale;
       if (slash.kind === 'electric') {
         ctx.fillStyle = '#00b8d4';
         for (let i = 0; i < 11; i++) {
@@ -631,7 +635,7 @@
     render(ctx) {
       const W = this.width, H = this.height;
       ctx.imageSmoothingEnabled = false;
-      const cameraX = this.renderCameraX = round(this.cameraX);
+      const cameraX = this.renderCameraX = round(this.cameraX * this.renderScale) / this.renderScale;
       if (global.RoninParallaxBackground) {
         global.RoninParallaxBackground.setCameraX(cameraX);
         global.RoninParallaxBackground.render(ctx, W, H);
@@ -649,7 +653,7 @@
       const player = this.player;
       const sprite = this.animator.getCanvas(player.facing);
       if (sprite) {
-        const sx = round(player.x - cameraX);
+        const sx = round((player.x - cameraX) * this.renderScale) / this.renderScale;
         const sy = round(player.y);
         const shadowWidth = Math.max(8, 18 - Math.max(0, GROUND_Y - player.y) * .12);
         ctx.fillStyle = 'rgba(4,6,11,.55)';
@@ -664,20 +668,20 @@
 
       for (const d of this.fx.dust) {
         ctx.fillStyle = '#8699ad';
-        ctx.fillRect(round(d.x - cameraX), round(d.y), 1, 1);
+        ctx.fillRect(round((d.x - cameraX) * this.renderScale) / this.renderScale, round(d.y), 1, 1);
       }
       for (const slash of this.fx.slashes) this.drawSlash(ctx, slash);
       for (const k of this.fx.kunais) {
-        const x = round(k.x - cameraX), y = round(k.y);
+        const x = round((k.x - cameraX) * this.renderScale) / this.renderScale, y = round(k.y);
         ctx.fillStyle = '#941e2a'; ctx.fillRect(x - 5, y, 2, 1);
         ctx.fillStyle = '#8699ad'; ctx.fillRect(x - 2, y - 1, 7, 2);
         ctx.fillStyle = '#e2d3b3'; ctx.fillRect(x + 4, y, 2, 1);
         ctx.fillStyle = '#4c5569';
-        for (const tr of k.trail) ctx.fillRect(round(tr.x - cameraX), round(tr.y), 2, 1);
+        for (const tr of k.trail) ctx.fillRect(round((tr.x - cameraX) * this.renderScale) / this.renderScale, round(tr.y), 2, 1);
       }
       for (const s of this.fx.sparks) {
         ctx.fillStyle = '#00b8d4';
-        ctx.fillRect(round(s.x - cameraX), round(s.y), 1, 1);
+        ctx.fillRect(round((s.x - cameraX) * this.renderScale) / this.renderScale, round(s.y), 1, 1);
       }
 
       // Keep the menu/game canvas crisp regardless of browser scaling.

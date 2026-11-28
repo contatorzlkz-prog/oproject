@@ -39,10 +39,15 @@
     /* Full-Viewport Crisp Pixel-Art Canvas */
     #ronin-canvas {
       position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
+      left: 50%;
+      top: 50%;
+      width: auto;
+      height: auto;
+      max-width: none;
+      max-height: none;
+      transform: translate(-50%, -50%);
       display: block;
+      background: var(--void);
       image-rendering: -moz-crisp-edges;
       image-rendering: -webkit-crisp-edges;
       image-rendering: pixelated;

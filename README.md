@@ -107,3 +107,10 @@ A próxima fase é conteúdo de gameplay: inimigos com hitboxes, dano/defesa rea
 - One integer render-camera coordinate is shared by all gameplay draw calls.
 - The title camera stays anchored; environmental weather supplies ambient motion.
 - The weather system is the single mist owner; its world-space bands are distributed across the full level and wrap without edge pops.
+
+
+## Integer pixel camera output
+
+- The game canvas uses the largest integer presentation scale that fits the viewport and is centered at 1:1 CSS-pixel size instead of being stretched to a fractional scale.
+- The parallax buffer matches that backing density; at 2x, camera and layer offsets can move in half-logical-pixel increments while staying crisp.
+- Letterboxing is intentional and protects pixel-art geometry from fractional browser scaling.

@@ -38,11 +38,12 @@
       }
 
       // Integer Bresenham line so angled raindrops, roofs, and blades stay 100% pixel-sharp
-      function pxLine(ctx, x0, y0, x1, y1, color) {
-        x0 = Math.round(x0);
-        y0 = Math.round(y0);
-        x1 = Math.round(x1);
-        y1 = Math.round(y1);
+      function pxLine(ctx, x0, y0, x1, y1, color, pixelScale = 1) {
+        x0 = Math.round(x0 * pixelScale);
+        y0 = Math.round(y0 * pixelScale);
+        x1 = Math.round(x1 * pixelScale);
+        y1 = Math.round(y1 * pixelScale);
+        const pixelSize = 1 / Math.max(1, pixelScale);
         ctx.fillStyle = color;
         const dx = Math.abs(x1 - x0);
         const dy = Math.abs(y1 - y0);
@@ -51,7 +52,7 @@
         let err = dx - dy;
 
         while (true) {
-          ctx.fillRect(x0, y0, 1, 1);
+          ctx.fillRect(x0 / pixelScale, y0 / pixelScale, pixelSize, pixelSize);
           if (x0 === x1 && y0 === y1) break;
           const e2 = 2 * err;
           if (e2 > -dy) {
@@ -324,6 +325,7 @@
           };
 
           this.intensity = 'normal';
+          this.pixelScale = 1;
           this.MAX_DROPS = 260;
           this.MAX_SPLASHES = 85;
           this.MAX_RIPPLES = 34;
@@ -371,6 +373,10 @@
             this.drips.push({ active: false, x: 0, y: 0, vy: 0, swell: 0, maxSwell: 0.35, targetY: 224 });
           }
 
+        }
+
+        setPixelScale(scale) {
+          this.pixelScale = Math.max(1, Math.floor(Number(scale) || 1));
         }
 
         setIntensity(key) {
@@ -630,15 +636,16 @@
           const period = Math.max(1, this.worldWidth);
           const viewportWidth = ctx.canvas?.width || 480;
           ctx.fillStyle = color;
+          const snap = (value) => Math.round(value * this.pixelScale) / this.pixelScale;
 
           for (const mist of this.mistBands) {
             if (mist.plane !== plane) continue;
             const rawX = mist.x - cameraX * parallax;
             const wrappedX = ((rawX % period) + period) % period;
 
-            // Draw both neighbouring world copies so a band never pops at a seam.
+            // Half-logical-pixel movement maps to a whole backing pixel at 2x.
             for (const sxBase of [wrappedX - period, wrappedX, wrappedX + period]) {
-              const sx = Math.round(sxBase);
+              const sx = snap(sxBase);
               if (sx + mist.w < 0 || sx > viewportWidth) continue;
               ctx.fillRect(sx, Math.round(mist.y), mist.w, mist.h);
             }
@@ -657,6 +664,7 @@
 
           // Render Raindrops belonging to planeIndex
           const parallaxFactor = planeIndex === 0 ? 0.25 : (planeIndex === 1 ? 1.0 : 1.35);
+          const snapX = (value) => Math.round(value * this.pixelScale) / this.pixelScale;
           const color = planeIndex === 0
             ? PALETTE.SLATE_DARK
             : (planeIndex === 1 ? PALETTE.SLATE_MID : PALETTE.SLATE_LIGHT);
@@ -664,12 +672,12 @@
           for (let i = 0; i < activeCount; i++) {
             const d = this.drops[i];
             if (d.plane !== planeIndex) continue;
-            const x0 = Math.round(d.x - cameraX * parallaxFactor);
+            const x0 = snapX(d.x - cameraX * parallaxFactor);
             const y0 = Math.round(d.y);
             if (x0 < -16 || x0 > this.worldWidth + 16) continue;
-            const x1 = Math.round(x0 - sinA * d.length);
+            const x1 = snapX(x0 - sinA * d.length);
             const y1 = Math.round(y0 - cosA * d.length);
-            pxLine(ctx, x0, y0, x1, y1, color);
+            pxLine(ctx, x0, y0, x1, y1, color, this.pixelScale);
           }
 
           // Mid-plane renders Roof Drips, Splashes, Ripples & Near Mist
@@ -678,7 +686,7 @@
             for (let i = 0; i < this.MAX_DRIPS; i++) {
               const drip = this.drips[i];
               if (!drip.active) continue;
-              const sx = Math.round(drip.x - cameraX * 0.38);
+              const sx = snapX(drip.x - cameraX * 0.38);
               const sy = Math.round(drip.y);
               if (drip.swell < drip.maxSwell) {
                 pxRect(ctx, sx, sy, 1, 2, PALETTE.SLATE_LIGHT);
@@ -691,7 +699,7 @@
             for (let i = 0; i < this.MAX_SPLASHES; i++) {
               const s = this.splashes[i];
               if (!s.active) continue;
-              pxRect(ctx, s.x - cameraX, s.y, 1, 1, s.color);
+              pxRect(ctx, snapX(s.x - cameraX), s.y, 1 / this.pixelScale, 1 / this.pixelScale, s.color);
             }
 
             // Concentric Puddle Ripples (1px pixel ellipses)
@@ -700,7 +708,7 @@
               if (!r.active) continue;
               const alphaRatio = 1 - r.life / r.maxLife;
               const col = alphaRatio > 0.45 ? PALETTE.SLATE_LIGHT : PALETTE.SLATE_DARK;
-              const cx = Math.round(r.x - cameraX);
+              const cx = snapX(r.x - cameraX);
               const cy = Math.round(r.y);
               const rx = Math.round(r.radius);
               const ry = Math.max(1, Math.round(rx * 0.32));
@@ -709,7 +717,7 @@
                 const theta = (a / 16) * Math.PI * 2;
                 const px = cx + Math.round(Math.cos(theta) * rx);
                 const py = cy + Math.round(Math.sin(theta) * ry);
-                ctx.fillRect(px, py, 1, 1);
+                ctx.fillRect(px, py, 1 / this.pixelScale, 1 / this.pixelScale);
               }
             }
 
@@ -1279,6 +1287,7 @@
           this.inputState = { left: false, right: false, jump: false, dash: false, roll: false, attack: false, kunai: false, lightning: false, interact: false };
 
           this.scene = new RoninScene();
+          this.renderScale = 1;
           this._rafId = null;
           this._lastTime = 0;
 
@@ -1412,20 +1421,42 @@
         }
 
         _handleResize() {
-          const vw = window.innerWidth;
-          const vh = window.innerHeight;
+          const vw = Math.max(1, window.innerWidth);
+          const vh = Math.max(1, window.innerHeight);
           const logicalH = 270;
-          const logicalW = Math.max(320, Math.round(logicalH * (vw / Math.max(1, vh))));
-          this.canvas.width = logicalW;
-          this.canvas.height = logicalH;
+          const logicalW = Math.max(320, Math.round(logicalH * (vw / vh)));
+
+          // Never stretch 270px pixel art to a fractional browser scale.
+          // Render with an integer backing scale and present it 1:1 in CSS pixels.
+          const fitScale = Math.min(vw / logicalW, vh / logicalH);
+          const pixelScale = Math.max(1, Math.floor(fitScale));
+          this.renderScale = pixelScale;
+          window.RoninPixelScale = pixelScale;
+
+          this.canvas.width = logicalW * pixelScale;
+          this.canvas.height = logicalH * pixelScale;
+          this.canvas.style.width = (logicalW * pixelScale) + 'px';
+          this.canvas.style.height = (logicalH * pixelScale) + 'px';
           this.ctx.imageSmoothingEnabled = false;
+          this.ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+
+          if (window.RoninParallaxBackground?.setRenderScale) {
+            window.RoninParallaxBackground.setRenderScale(pixelScale);
+          }
+          if (window.RoninWeatherSystem?.setPixelScale) {
+            window.RoninWeatherSystem.setPixelScale(pixelScale);
+          }
+
           this.scene.resize(logicalW, logicalH);
         }
 
         _loop(now) {
-          const dt = Math.min(0.05, (now - this._lastTime) / 1000);
+          const dt = Math.min(0.05, Math.max(0, (now - this._lastTime) / 1000));
           this._lastTime = now;
 
+          // Canvas resizing resets the transform; restore the integer render scale.
+          this.ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
+          this.ctx.imageSmoothingEnabled = false;
           this.scene.update(dt, this.inputState);
           this.scene.render(this.ctx);
 

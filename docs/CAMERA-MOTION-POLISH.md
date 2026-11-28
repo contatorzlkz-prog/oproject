@@ -1,25 +1,21 @@
-# RONIN — Camera & Motion Polish
+# RONIN — Integer Pixel Camera & Motion Pass
 
-## Changes in this pass
+## Root cause found
 
-- Replaced the camera's frame-by-frame percentage lerp with a closed-form, critically damped follow controller that is stable across frame rates.
-- Camera targets are quantized to logical pixels; the camera settles exactly at rest when both error and velocity are below a small threshold.
-- The title screen camera is now anchored at X=0. Weather and ambient animation provide the motion instead of a slow camera sway.
-- The runtime uses one snapped render-camera coordinate for the background, player, props, platforms, particles and rain.
-- The parallax module snaps camera coordinates at its public API boundary, so its six layers cannot disagree about sub-pixel camera fractions.
-- Removed the parallax module's extra mist renderer. The weather system is now the single owner of mist.
-- Weather mist bands are distributed over the complete 2,304px world at a consistent per-viewport density, drift in world space, and render neighbouring wrapped copies to avoid edge popping.
-- Removed the second mist source's rounded vertical bob, which caused isolated pixels to flick between rows while the camera was resting.
+The 270px logical canvas was styled to fill 100vw × 100vh. Common viewport heights therefore scaled the art fractionally (for example, 614 / 270 = 2.274x). Nearest-neighbour scaling kept edges sharp but made logical pixels alternate between different CSS-pixel widths; camera movement then appeared uneven even when the camera math was smooth.
 
-## Deliberately unchanged
+## Changes
 
-- Rain drops, roof drips, splashes and puddle ripples.
-- Existing sprite art, animation frames, palette and HUD.
-- Existing parallax layer art and relative layer speeds.
+- Canvas display uses the largest integer scale that fits the viewport and is centered 1:1 in CSS pixels with intentional letterboxing.
+- Canvas backing dimensions match that integer display scale.
+- Parallax layers are rendered into a buffer at the same density.
+- Camera/parallax positions quantize to whole backing pixels, allowing half-logical-pixel steps at 2x.
+- Gameplay props, platforms, slash effects, player and weather share that quantization.
+- Mist and rain use the same backing-pixel grid.
+- Existing art, HUD, menu transition, rain simulation and gameplay physics are preserved.
 
 ## Validation
 
-- JavaScript syntax checks passed for all changed runtime files.
-- Closed-form camera spring was simulated at 15, 20, 24, 30, 60 and 120 Hz; it settles to the same integer target without residual motion.
-- Mist layout uses a deterministic fixed set of world-space bands; resize calls with unchanged world width do not reshuffle them.
-- Browser visual confirmation is still required on the user's machine, especially while walking, releasing movement, and crossing the background wrap boundary.
+- JavaScript syntax checks passed for title-screen.js, gameplay-runtime.js and parallax-engine.js.
+- Static integration checks confirm that CSS no longer stretches the canvas to 100vw/100vh and that backing dimensions and transforms use a single scale.
+- Browser visual confirmation is required at the user's target resolution. Letterboxing is intentional and should not be replaced by fractional stretching.

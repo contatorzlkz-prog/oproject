@@ -1354,6 +1354,7 @@
           this.elapsedTime = 0;
           this.viewportWidth = 960;
           this.viewportHeight = 540;
+          this.renderScale = 1;
 
           this.speeds = Object.assign({}, DEFAULT_LAYER_SPEEDS);
           this.layers = {};
@@ -1383,8 +1384,19 @@
         }
 
         /**
-         * Updates internal logical buffer dimensions to match target aspect ratio
-         * while preserving exact pixel-art vertical density (270px).
+         * Sets integer backing-pixel density. At 2x, camera motion can advance
+         * in half logical pixels while all rendered pixels remain sharp.
+         */
+        setRenderScale(scale) {
+          const next = Math.max(1, Math.floor(Number(scale) || 1));
+          if (next === this.renderScale) return;
+          this.renderScale = next;
+          this.resize(this.viewportWidth, this.viewportHeight);
+        }
+
+        /**
+         * Updates the internal high-density buffer while retaining the
+         * 270px logical coordinate system used by sprites and physics.
          */
         resize(width, height) {
           const w = Math.max(1, Math.floor(width || window.innerWidth));
@@ -1394,14 +1406,17 @@
 
           const scale = h / LOGICAL_HEIGHT;
           const logicalW = Math.max(1, Math.ceil(w / scale));
+          const backingWidth = logicalW * this.renderScale;
+          const backingHeight = LOGICAL_HEIGHT * this.renderScale;
           if (
-            this.bufferCanvas.width !== logicalW ||
-            this.bufferCanvas.height !== LOGICAL_HEIGHT
+            this.bufferCanvas.width !== backingWidth ||
+            this.bufferCanvas.height !== backingHeight
           ) {
-            this.bufferCanvas.width = logicalW;
-            this.bufferCanvas.height = LOGICAL_HEIGHT;
-            this.bufferCtx.imageSmoothingEnabled = false;
+            this.bufferCanvas.width = backingWidth;
+            this.bufferCanvas.height = backingHeight;
           }
+          this.bufferCtx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
+          this.bufferCtx.imageSmoothingEnabled = false;
         }
 
         /**
@@ -1409,8 +1424,9 @@
          */
         setCameraX(x) {
           if (Number.isFinite(x)) {
-            // All six layers share one integer logical-pixel camera.
-            this.cameraX = Math.round(x);
+            // Camera position is quantized to one backing pixel, not one
+            // whole logical pixel, so 2x output supports half-pixel travel.
+            this.cameraX = Math.round(x * this.renderScale) / this.renderScale;
           }
         }
 
@@ -1470,7 +1486,7 @@
           const scrollX = this.cameraX * speed + extraOffset;
           // Positive modulo ensures seamless tiling for both positive & negative cameraX
           const offset = ((scrollX % TILE_WIDTH) + TILE_WIDTH) % TILE_WIDTH;
-          let drawX = -Math.round(offset);
+          let drawX = -Math.round(offset * this.renderScale) / this.renderScale;
 
           while (drawX < logicalW) {
             targetCtx.drawImage(layerSurface.canvas, drawX, 0);
@@ -1493,6 +1509,7 @@
 
           const bCtx = this.bufferCtx;
           const logicalW = this.bufferCanvas.width;
+          bCtx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
           bCtx.imageSmoothingEnabled = false;
 
           // IMPORTANT: this is a reusable transparent buffer. Clear every old
@@ -1519,8 +1536,8 @@
             this.bufferCanvas,
             0,
             0,
-            logicalW,
-            LOGICAL_HEIGHT,
+            logicalW * this.renderScale,
+            LOGICAL_HEIGHT * this.renderScale,
             0,
             0,
             targetW,
