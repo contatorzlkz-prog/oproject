@@ -387,19 +387,35 @@
           const worldWidth = Math.max(480, Math.round(width || this.worldWidth || 480));
           if (this._mistLayoutWidth === worldWidth && this.mistBands.length) return;
 
-          const count = 10;
+          // Keep similar mist density in every 480px viewport, even though
+          // the playable world is much wider than the title-screen viewport.
+          const farCount = Math.max(3, Math.ceil(worldWidth / 220));
+          const nearCount = Math.max(4, Math.ceil(worldWidth / 165));
           this.mistBands = [];
-          for (let i = 0; i < count; i++) {
-            const far = i < 4;
-            const lane = far ? i : i - 4;
-            const laneCount = far ? 4 : 6;
+
+          for (let i = 0; i < farCount; i++) {
+            const offset = ((i * 29) % 33) - 16;
+            const x = (((i + 0.5) / farCount) * worldWidth + offset + worldWidth) % worldWidth;
             this.mistBands.push({
-              x: Math.round(((lane + 0.5) / laneCount) * worldWidth + (far ? 31 : 73)),
-              y: far ? 132 + (lane % 3) * 17 : 184 + (lane % 3) * 9,
-              w: (far ? 110 : 86) + (i % 4) * 18,
-              h: far ? 4 + (i % 2) : 3 + (i % 3),
-              speed: 4.2 + (i % 4) * 1.1,
-              plane: far ? 0 : 1
+              x: Math.round(x),
+              y: 132 + (i % 3) * 17,
+              w: 110 + (i % 4) * 16,
+              h: 4 + (i % 2),
+              speed: 4.2 + (i % 4) * 0.9,
+              plane: 0
+            });
+          }
+
+          for (let i = 0; i < nearCount; i++) {
+            const offset = ((i * 37) % 39) - 19;
+            const x = (((i + 0.5) / nearCount) * worldWidth + offset + worldWidth) % worldWidth;
+            this.mistBands.push({
+              x: Math.round(x),
+              y: 184 + (i % 3) * 9,
+              w: 86 + (i % 4) * 18,
+              h: 3 + (i % 3),
+              speed: 4.4 + (i % 4) * 0.85,
+              plane: 1
             });
           }
           this._mistLayoutWidth = worldWidth;

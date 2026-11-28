@@ -54,7 +54,7 @@ Primeira fatia jogável integrada, executada no navegador com Canvas 2D e módul
 
 ## Camera & motion polish
 
-- Camera follow now uses a critically damped spring and snaps to an integer logical-pixel target once settled.
+- Camera follow now uses a closed-form critically damped spring and snaps to an integer logical-pixel target once settled at all tested frame rates.
 - Background, world props, player and weather rendering share the same snapped camera coordinate.
 - Title screen camera sway removed to prevent idle scene drift.
 - Duplicate parallax mist removed; one world-space mist system is distributed and wrapped across the full playable world.

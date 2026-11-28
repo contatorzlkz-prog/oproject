@@ -175,21 +175,25 @@
       this.configureWorldSurfaces();
     }
 
-    updateCamera(targetX, dt, response = 11) {
+    updateCamera(targetX, dt, response = 15) {
       const maxCameraX = Math.max(0, WORLD_WIDTH - this.width);
       const target = round(clamp(Number(targetX) || 0, 0, maxCameraX));
       this.targetCameraX = target;
 
-      // Critically damped follow: it eases while moving, then snaps to a
-      // stable integer pixel once both the remaining error and velocity are tiny.
-      const error = target - this.cameraX;
+      // Closed-form critically damped spring. Unlike explicit integration,
+      // this remains stable and frame-rate independent on slower computers.
       const omega = response;
-      const acceleration = error * omega * omega - 2 * omega * this.cameraVelocityX;
-      this.cameraVelocityX += acceleration * dt;
-      this.cameraX += this.cameraVelocityX * dt;
+      const offset = this.cameraX - target;
+      const impulse = this.cameraVelocityX + omega * offset;
+      const decay = Math.exp(-omega * dt);
 
-      const remaining = target - this.cameraX;
-      if (Math.abs(remaining) <= 0.20 && Math.abs(this.cameraVelocityX) <= 1.25) {
+      const nextOffset = (offset + impulse * dt) * decay;
+      const nextVelocity = (this.cameraVelocityX - omega * impulse * dt) * decay;
+      this.cameraX = target + nextOffset;
+      this.cameraVelocityX = nextVelocity;
+
+      // Stop all residual sub-pixel motion once the camera has settled.
+      if (Math.abs(nextOffset) <= 0.20 && Math.abs(nextVelocity) <= 1.25) {
         this.cameraX = target;
         this.cameraVelocityX = 0;
       }
@@ -310,13 +314,13 @@
       } else if (mode === 'transition') {
         if (!this.wasTransitioning) this.animator.play('attack1', true);
         this.wasTransitioning = true;
-        this.updateCamera(this.player.x - this.width * 0.34, dt, 8.5);
+        this.updateCamera(this.player.x - this.width * 0.34, dt, 12);
       } else if (mode === 'gameplay' && this.gameStarted) {
         this.wasTransitioning = false;
         if (!this.paused && !(global.RoninHUD?._state?.paused)) this.updatePlayer(dt, input || {});
         this.updateLocationAndContext(input || {});
         if (input) input.interact = false;
-        this.updateCamera(this.player.x - this.width * 0.38, dt, 11);
+        this.updateCamera(this.player.x - this.width * 0.38, dt, 15);
       }
 
       this.animator.update(dt, this.player, (id, frame) => this.onAnimationFrame(id, frame));
