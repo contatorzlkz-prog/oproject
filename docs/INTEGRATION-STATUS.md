@@ -51,3 +51,12 @@ Primeira fatia jogável integrada, executada no navegador com Canvas 2D e módul
 4. O HUD é iniciado apenas quando a transição entra no modo gameplay.
 5. A tela inicial controla os modos `title`, `transition` e `gameplay`; `gameplay-runtime.js` substitui update/render da cena com o mundo jogável.
 6. Novos assets são gerados como módulos HTML pelo Gemini, revisados e então incorporados à biblioteca antes de aparecerem no mundo.
+
+## Camera & motion polish
+
+- Camera follow now uses a critically damped spring and snaps to an integer logical-pixel target once settled.
+- Background, world props, player and weather rendering share the same snapped camera coordinate.
+- Title screen camera sway removed to prevent idle scene drift.
+- Duplicate parallax mist removed; one world-space mist system is distributed and wrapped across the full playable world.
+- Rain and impact rendering are unchanged.
+- Browser visual confirmation remains pending after this commit.

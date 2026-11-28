@@ -334,6 +334,7 @@
           this.ripples = [];
           this.drips = [];
           this.mistBands = [];
+          this._mistLayoutWidth = 0;
 
           this.roofEmitters = [];
           this.puddles = [];
@@ -370,17 +371,6 @@
             this.drips.push({ active: false, x: 0, y: 0, vy: 0, swell: 0, maxSwell: 0.35, targetY: 224 });
           }
 
-          // Slow drifting nocturnal mist ribbons
-          for (let i = 0; i < 6; i++) {
-            this.mistBands.push({
-              x: i * 110,
-              y: 145 + (i % 3) * 24,
-              w: 95 + (i % 4) * 35,
-              h: 6 + (i % 3) * 3,
-              speed: 3.5 + (i % 3) * 2.2,
-              plane: i < 3 ? 0 : 1
-            });
-          }
         }
 
         setIntensity(key) {
@@ -393,12 +383,35 @@
           return this.intensity;
         }
 
+        ensureMistLayout(width) {
+          const worldWidth = Math.max(480, Math.round(width || this.worldWidth || 480));
+          if (this._mistLayoutWidth === worldWidth && this.mistBands.length) return;
+
+          const count = 10;
+          this.mistBands = [];
+          for (let i = 0; i < count; i++) {
+            const far = i < 4;
+            const lane = far ? i : i - 4;
+            const laneCount = far ? 4 : 6;
+            this.mistBands.push({
+              x: Math.round(((lane + 0.5) / laneCount) * worldWidth + (far ? 31 : 73)),
+              y: far ? 132 + (lane % 3) * 17 : 184 + (lane % 3) * 9,
+              w: (far ? 110 : 86) + (i % 4) * 18,
+              h: far ? 4 + (i % 2) : 3 + (i % 3),
+              speed: 4.2 + (i % 4) * 1.1,
+              plane: far ? 0 : 1
+            });
+          }
+          this._mistLayoutWidth = worldWidth;
+        }
+
         setEnvironmentSurfaces({ width, height, groundY, roofEmitters, puddles }) {
-          this.worldWidth = width;
+          this.worldWidth = Math.max(480, Math.round(width || this.worldWidth || 480));
           this.worldHeight = height;
           this.groundY = groundY;
           this.roofEmitters = roofEmitters || [];
           this.puddles = puddles || [];
+          this.ensureMistLayout(this.worldWidth);
         }
 
         spawnSplash(x, y, color = PALETTE.SLATE_LIGHT) {
@@ -464,13 +477,11 @@
           const samuraiBox = context.samuraiHatBox || null;
           const rocks = context.rocks || [];
 
-          // 1. Update Mist
+          // 1. Update the single world-space mist system with seamless wrapping.
+          const mistPeriod = Math.max(1, this.worldWidth);
           for (let i = 0; i < this.mistBands.length; i++) {
             const m = this.mistBands[i];
-            m.x += m.speed * dt;
-            if (m.x - camX * (m.plane === 0 ? 0.18 : 0.65) > this.worldWidth + 60) {
-              m.x -= this.worldWidth + m.w + 100;
-            }
+            m.x = ((m.x + m.speed * dt) % mistPeriod + mistPeriod) % mistPeriod;
           }
 
           // 2. Update Raindrops
@@ -599,6 +610,25 @@
           }
         }
 
+        renderMistBands(ctx, plane, cameraX, parallax, color) {
+          const period = Math.max(1, this.worldWidth);
+          const viewportWidth = ctx.canvas?.width || 480;
+          ctx.fillStyle = color;
+
+          for (const mist of this.mistBands) {
+            if (mist.plane !== plane) continue;
+            const rawX = mist.x - cameraX * parallax;
+            const wrappedX = ((rawX % period) + period) % period;
+
+            // Draw both neighbouring world copies so a band never pops at a seam.
+            for (const sxBase of [wrappedX - period, wrappedX, wrappedX + period]) {
+              const sx = Math.round(sxBase);
+              if (sx + mist.w < 0 || sx > viewportWidth) continue;
+              ctx.fillRect(sx, Math.round(mist.y), mist.w, mist.h);
+            }
+          }
+        }
+
         renderPlane(ctx, planeIndex, cameraX) {
           const preset = this.presets[this.intensity];
           const activeCount = preset.activeDrops;
@@ -606,14 +636,7 @@
           const cosA = Math.cos(preset.windAngle);
 
           if (planeIndex === 0) {
-            // Far Mist
-            ctx.fillStyle = 'rgba(27, 41, 64, 0.42)';
-            for (let i = 0; i < this.mistBands.length; i++) {
-              const m = this.mistBands[i];
-              if (m.plane !== 0) continue;
-              const sx = Math.round(m.x - cameraX * 0.18);
-              ctx.fillRect(sx, Math.round(m.y), m.w, m.h);
-            }
+            this.renderMistBands(ctx, 0, cameraX, 0.18, 'rgba(27, 41, 64, 0.34)');
           }
 
           // Render Raindrops belonging to planeIndex
@@ -674,14 +697,8 @@
               }
             }
 
-            // Low Ground Mist
-            ctx.fillStyle = 'rgba(20, 31, 48, 0.35)';
-            for (let i = 0; i < this.mistBands.length; i++) {
-              const m = this.mistBands[i];
-              if (m.plane !== 1) continue;
-              const sx = Math.round(m.x - cameraX * 0.65);
-              ctx.fillRect(sx, Math.round(m.y), m.w, m.h);
-            }
+            // Low ground mist shares the same world-space bands and wrap logic.
+            this.renderMistBands(ctx, 1, cameraX, 0.65, 'rgba(20, 31, 48, 0.27)');
           }
         }
       }

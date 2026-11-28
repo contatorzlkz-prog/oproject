@@ -1343,55 +1343,6 @@
             Provides subtle organic motion even when camera is stationary,
             reinforcing the lonely, mysterious feudal Japanese atmosphere.
          ======================================================================= */
-      function createMistWisps() {
-        const rng = createRng(5501);
-        const wisps = [];
-        for (let i = 0; i < 18; i++) {
-          wisps.push({
-            baseX: (i / 18) * TILE_WIDTH + rng() * 40,
-            y: 188 + Math.floor(rng() * 28),
-            w: 44 + Math.floor(rng() * 42),
-            h: 5 + Math.floor(rng() * 4),
-            driftSpeed: 4 + rng() * 5,
-            phase: rng() * Math.PI * 2
-          });
-        }
-        return wisps;
-      }
-
-      function renderMistLayer(ctx, logicalW, cameraX, timeSec, wisps, nearSpeed) {
-        // Mist drifts between midground (0.38) and near (0.68) at ~0.50 parallax
-        const mistParallax = nearSpeed * 0.74;
-        const scrollX = cameraX * mistParallax;
-
-        ctx.fillStyle = PALETTE.SLATE_BLUE;
-        for (let i = 0; i < wisps.length; i++) {
-          const wisp = wisps[i];
-          const rawX = wisp.baseX + timeSec * wisp.driftSpeed - scrollX;
-          const wrappedX = ((rawX % TILE_WIDTH) + TILE_WIDTH) % TILE_WIDTH;
-          const bobY = Math.round(Math.sin(timeSec * 0.9 + wisp.phase) * 1.5);
-
-          // Draw primary and wrapped instance if straddling viewport edge
-          const drawPositions = [wrappedX, wrappedX - TILE_WIDTH];
-          for (let p = 0; p < drawPositions.length; p++) {
-            const dx = Math.round(drawPositions[p]);
-            if (dx + wisp.w < 0 || dx > logicalW) continue;
-
-            // Pixel-stepped dithered mist wisp (checkerboard pixel clusters)
-            const halfW = Math.floor(wisp.w / 2);
-            for (let rx = -halfW; rx <= halfW; rx += 2) {
-              const norm = Math.abs(rx) / halfW;
-              const spanY = Math.max(1, Math.round((1 - norm * norm) * wisp.h));
-              for (let ry = -spanY; ry <= spanY; ry += 2) {
-                if (((rx + ry) & 2) === 0) {
-                  ctx.fillRect(dx + halfW + rx, wisp.y + bobY + ry, 2, 1);
-                }
-              }
-            }
-          }
-        }
-      }
-
       /* =======================================================================
          6. REUSABLE MODULE API: window.RoninParallaxBackground
             Completely decoupled from any preview UI or character logic.
@@ -1406,7 +1357,6 @@
 
           this.speeds = Object.assign({}, DEFAULT_LAYER_SPEEDS);
           this.layers = {};
-          this.mistWisps = createMistWisps();
 
           // Internal crisp pixel-art render buffer (270px logical height)
           this.bufferCanvas = document.createElement("canvas");
@@ -1459,7 +1409,8 @@
          */
         setCameraX(x) {
           if (Number.isFinite(x)) {
-            this.cameraX = x;
+            // All six layers share one integer logical-pixel camera.
+            this.cameraX = Math.round(x);
           }
         }
 
@@ -1556,18 +1507,6 @@
             const name = LAYER_ORDER[i];
             const surface = this.layers[name];
             const speed = this.speeds[name];
-
-            if (name === "near") {
-              // Render low animated mist wisps right behind the near stone-path layer
-              renderMistLayer(
-                bCtx,
-                logicalW,
-                this.cameraX,
-                this.elapsedTime,
-                this.mistWisps,
-                speed
-              );
-            }
 
             this._drawWrappedLayer(bCtx, surface, speed, logicalW);
           }

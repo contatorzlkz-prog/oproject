@@ -81,6 +81,8 @@
       this.time = 0;
       this.cameraX = 0;
       this.targetCameraX = 0;
+      this.cameraVelocityX = 0;
+      this.renderCameraX = 0;
       this.mode = 'title';
       this.wasTransitioning = false;
       this.gameStarted = false;
@@ -173,6 +175,29 @@
       this.configureWorldSurfaces();
     }
 
+    updateCamera(targetX, dt, response = 11) {
+      const maxCameraX = Math.max(0, WORLD_WIDTH - this.width);
+      const target = round(clamp(Number(targetX) || 0, 0, maxCameraX));
+      this.targetCameraX = target;
+
+      // Critically damped follow: it eases while moving, then snaps to a
+      // stable integer pixel once both the remaining error and velocity are tiny.
+      const error = target - this.cameraX;
+      const omega = response;
+      const acceleration = error * omega * omega - 2 * omega * this.cameraVelocityX;
+      this.cameraVelocityX += acceleration * dt;
+      this.cameraX += this.cameraVelocityX * dt;
+
+      const remaining = target - this.cameraX;
+      if (Math.abs(remaining) <= 0.20 && Math.abs(this.cameraVelocityX) <= 1.25) {
+        this.cameraX = target;
+        this.cameraVelocityX = 0;
+      }
+
+      this.cameraX = clamp(this.cameraX, 0, maxCameraX);
+      this.renderCameraX = round(this.cameraX);
+    }
+
     configureWorldSurfaces() {
       if (!global.RoninWeatherSystem) return;
       global.RoninWeatherSystem.setEnvironmentSurfaces({
@@ -201,6 +226,8 @@
       this.fx.dust.length = 0;
       this.cameraX = 0;
       this.targetCameraX = 0;
+      this.cameraVelocityX = 0;
+      this.renderCameraX = 0;
       this.gameStarted = true;
       this.paused = false;
       this.interactedShrine = false;
@@ -225,6 +252,8 @@
       this.animator.play('idle', false);
       this.cameraX = 0;
       this.targetCameraX = 0;
+      this.cameraVelocityX = 0;
+      this.renderCameraX = 0;
       this.lastPrompt = false;
       if (global.RoninHUD?._initialized) global.RoninHUD.showContextPrompt(null);
     }
@@ -273,20 +302,21 @@
         this.player.vy = 0;
         this.player.onGround = true;
         this.animator.play('idle', false);
-        this.targetCameraX = Math.sin(this.time * 0.25) * 2;
-        this.cameraX += (this.targetCameraX - this.cameraX) * Math.min(1, dt * 2.2);
+        // Keep the title composition anchored; rain and weather provide motion.
+        this.cameraX = 0;
+        this.targetCameraX = 0;
+        this.cameraVelocityX = 0;
+        this.renderCameraX = 0;
       } else if (mode === 'transition') {
         if (!this.wasTransitioning) this.animator.play('attack1', true);
         this.wasTransitioning = true;
-        this.targetCameraX = Math.max(0, this.player.x - this.width * 0.34);
-        this.cameraX += (this.targetCameraX - this.cameraX) * Math.min(1, dt * 3.0);
+        this.updateCamera(this.player.x - this.width * 0.34, dt, 8.5);
       } else if (mode === 'gameplay' && this.gameStarted) {
         this.wasTransitioning = false;
         if (!this.paused && !(global.RoninHUD?._state?.paused)) this.updatePlayer(dt, input || {});
         this.updateLocationAndContext(input || {});
         if (input) input.interact = false;
-        this.targetCameraX = clamp(this.player.x - this.width * 0.38, 0, WORLD_WIDTH - this.width);
-        this.cameraX += (this.targetCameraX - this.cameraX) * Math.min(1, dt * 5.5);
+        this.updateCamera(this.player.x - this.width * 0.38, dt, 11);
       }
 
       this.animator.update(dt, this.player, (id, frame) => this.onAnimationFrame(id, frame));
@@ -508,7 +538,7 @@
       s.facing = this.player.facing;
       s.onGround = this.player.onGround;
       s.state = this.animator.id;
-      this.scene.cameraX = this.cameraX;
+      this.scene.cameraX = this.renderCameraX;
       this.scene.targetCameraX = this.targetCameraX;
     }
 
@@ -520,7 +550,7 @@
     drawAsset(ctx, name, worldX, bottomY, scale = 1, options = {}) {
       const meta = this.getAssetMeta(name);
       if (!meta || !global.RoninAssetPack) return;
-      const x = round(worldX - this.cameraX);
+      const x = round(worldX - this.renderCameraX);
       const y = round(bottomY - meta.height * scale);
       if (x + meta.width * scale < -64 || x > this.width + 64) return;
       global.RoninAssetPack.drawAsset(ctx, name, x, y, scale, options);
@@ -537,7 +567,7 @@
       if (platform.units >= 5) supportXs.splice(1, 0, platform.x + width / 2 - 16);
 
       for (const worldX of supportXs) {
-        const screenX = worldX - this.cameraX;
+        const screenX = worldX - this.renderCameraX;
         if (screenX < -48 || screenX > this.width + 48) continue;
         this.drawAsset(ctx, 'arch_wooden_post', worldX, supportBottom, scale);
       }
@@ -545,7 +575,7 @@
 
     drawPlatforms(ctx) {
       for (const pl of this.platforms) {
-        const left = pl.x - this.cameraX;
+        const left = pl.x - this.renderCameraX;
         const span = pl.units * 32;
         if (left > this.width + 48 || left + span < -48) continue;
 
@@ -553,7 +583,7 @@
         this.drawPlatformSupports(ctx, pl);
 
         for (let i = 0; i < pl.units; i++) {
-          const x = pl.x + i * 32 - this.cameraX;
+          const x = pl.x + i * 32 - this.renderCameraX;
           if (x < -36 || x > this.width + 36) continue;
           global.RoninAssetPack?.drawAsset(ctx, pl.tile, round(x), pl.y, 1);
         }
@@ -570,7 +600,7 @@
       const alpha = 1 - t;
       ctx.save();
       ctx.globalAlpha = alpha;
-      const cx = round(slash.x - this.cameraX);
+      const cx = round(slash.x - this.renderCameraX);
       if (slash.kind === 'electric') {
         ctx.fillStyle = '#00b8d4';
         for (let i = 0; i < 11; i++) {
@@ -597,8 +627,9 @@
     render(ctx) {
       const W = this.width, H = this.height;
       ctx.imageSmoothingEnabled = false;
+      const cameraX = this.renderCameraX = round(this.cameraX);
       if (global.RoninParallaxBackground) {
-        global.RoninParallaxBackground.setCameraX(this.cameraX);
+        global.RoninParallaxBackground.setCameraX(cameraX);
         global.RoninParallaxBackground.render(ctx, W, H);
       } else {
         ctx.fillStyle = '#0c101c'; ctx.fillRect(0, 0, W, H);
@@ -606,7 +637,7 @@
       }
 
       // Far rain first; props and player remain crisp above the environment.
-      global.RoninWeatherSystem?.renderPlane(ctx, 0, this.cameraX);
+      global.RoninWeatherSystem?.renderPlane(ctx, 0, cameraX);
       this.drawDecorations(ctx, 'back');
       this.drawPlatforms(ctx);
 
@@ -614,7 +645,7 @@
       const player = this.player;
       const sprite = this.animator.getCanvas(player.facing);
       if (sprite) {
-        const sx = round(player.x - this.cameraX);
+        const sx = round(player.x - cameraX);
         const sy = round(player.y);
         const shadowWidth = Math.max(8, 18 - Math.max(0, GROUND_Y - player.y) * .12);
         ctx.fillStyle = 'rgba(4,6,11,.55)';
@@ -624,25 +655,25 @@
 
       // Front foliage frames the path but never covers the character's body.
       this.drawDecorations(ctx, 'front');
-      global.RoninWeatherSystem?.renderPlane(ctx, 1, this.cameraX);
-      global.RoninWeatherSystem?.renderPlane(ctx, 2, this.cameraX);
+      global.RoninWeatherSystem?.renderPlane(ctx, 1, cameraX);
+      global.RoninWeatherSystem?.renderPlane(ctx, 2, cameraX);
 
       for (const d of this.fx.dust) {
         ctx.fillStyle = '#8699ad';
-        ctx.fillRect(round(d.x - this.cameraX), round(d.y), 1, 1);
+        ctx.fillRect(round(d.x - cameraX), round(d.y), 1, 1);
       }
       for (const slash of this.fx.slashes) this.drawSlash(ctx, slash);
       for (const k of this.fx.kunais) {
-        const x = round(k.x - this.cameraX), y = round(k.y);
+        const x = round(k.x - cameraX), y = round(k.y);
         ctx.fillStyle = '#941e2a'; ctx.fillRect(x - 5, y, 2, 1);
         ctx.fillStyle = '#8699ad'; ctx.fillRect(x - 2, y - 1, 7, 2);
         ctx.fillStyle = '#e2d3b3'; ctx.fillRect(x + 4, y, 2, 1);
         ctx.fillStyle = '#4c5569';
-        for (const tr of k.trail) ctx.fillRect(round(tr.x - this.cameraX), round(tr.y), 2, 1);
+        for (const tr of k.trail) ctx.fillRect(round(tr.x - cameraX), round(tr.y), 2, 1);
       }
       for (const s of this.fx.sparks) {
         ctx.fillStyle = '#00b8d4';
-        ctx.fillRect(round(s.x - this.cameraX), round(s.y), 1, 1);
+        ctx.fillRect(round(s.x - cameraX), round(s.y), 1, 1);
       }
 
       // Keep the menu/game canvas crisp regardless of browser scaling.

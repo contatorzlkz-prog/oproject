@@ -100,3 +100,10 @@ A próxima fase é conteúdo de gameplay: inimigos com hitboxes, dano/defesa rea
 - The playable path and near-ground scenery now track the gameplay camera at 1:1, preventing the floor and props from sliding against one another.
 - The moon and stars remain fixed to the sky layer; ambient sky drift no longer moves the moon with the cloud texture.
 - Suspended stone/wood platforms now receive cedar support posts using the existing `arch_wooden_post` asset.
+
+## Camera & motion polish
+
+- Critically damped, pixel-snapped camera follow with a stable rest state.
+- One integer render-camera coordinate is shared by all gameplay draw calls.
+- The title camera stays anchored; environmental weather supplies ambient motion.
+- The weather system is the single mist owner; its world-space bands are distributed across the full level and wrap without edge pops.
