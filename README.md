@@ -93,3 +93,10 @@ ronin-project/
 ## Próxima evolução
 
 A próxima fase é conteúdo de gameplay: inimigos com hitboxes, dano/defesa real, objetivos de exploração e uma área maior. Novos assets devem entrar primeiro no Asset Pack e depois ser instanciados pelo `gameplay-runtime.js`, evitando sprites duplicados e sistemas paralelos.
+
+
+## Recent scene alignment fix
+
+- The playable path and near-ground scenery now track the gameplay camera at 1:1, preventing the floor and props from sliding against one another.
+- The moon and stars remain fixed to the sky layer; ambient sky drift no longer moves the moon with the cloud texture.
+- Suspended stone/wood platforms now receive cedar support posts using the existing `arch_wooden_post` asset.

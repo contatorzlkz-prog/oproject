@@ -9,6 +9,9 @@ Primeira fatia jogável integrada, executada no navegador com Canvas 2D e módul
 - Tela inicial: navegação por teclado/mouse, configurações, créditos e transição de tinta.
 - Personagem: sprite-bank real 96×96, 13 animações / 72 quadros, facing esquerda/direita.
 - Mundo: parallax de seis camadas, câmera horizontal e área percorrível.
+- Plano jogável: caminho, pilares, objetos de chão e detalhes da borda acompanham a câmera a 1:1; só montanhas/florestas distantes continuam com velocidades menores.
+- Plataformas: pilares de sustentação usam `arch_wooden_post` da biblioteca, alinhados sob as plataformas de madeira e pedra.
+- Céu: lua e estrelas ficam ancoradas; não recebem mais o deslocamento automático que fazia a lua deslizar com a textura do céu.
 - Assets: 53 sprites / 79 frames; plataformas e decoração desenhadas pela API da biblioteca.
 - Clima único: chuva em três planos, goteiras, colisões com superfícies, respingos, poças e névoa; usado no menu e no gameplay sem criar outra instância.
 - Gameplay: movimentação, pulo, gravidade, aterrissagem em plataformas, dash, rolagem, katana, kunai e efeitos elétricos.
@@ -16,7 +19,13 @@ Primeira fatia jogável integrada, executada no navegador com Canvas 2D e módul
 - HUD modular: vida, arma, região, prompt, pausa, configurações e callback para voltar ao título.
 - Salvamento local da posição para habilitar Continuar.
 
-## Testes automatizados desta integração
+## Validação desta revisão visual
+
+- `node --check` passou em `js/gameplay-runtime.js` e `modules/background/parallax-engine.js`.
+- Conferidos os metadados de `arch_wooden_post` (32×48) e das duas plataformas (32×32), usados para dimensionar os apoios.
+- A revisão no navegador ainda depende de uma nova execução visual local; os screenshots enviados pelo usuário mostraram os problemas de alinhamento que esta revisão corrige.
+
+## Testes de integração da versão anterior
 
 - Carga de todos os módulos e APIs públicas.
 - Asset Pack reporta 53 sprites e 79 frames; os assets referenciados pelo mundo existem e possuem dimensões válidas.

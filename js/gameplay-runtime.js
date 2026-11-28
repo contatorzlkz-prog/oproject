@@ -526,8 +526,32 @@
       global.RoninAssetPack.drawAsset(ctx, name, x, y, scale, options);
     }
 
+    drawPlatformSupports(ctx, platform) {
+      const width = platform.units * 32;
+      const scale = platform.y < 178 ? 1.1 : 0.78;
+      const supportBottom = GROUND_Y + 2;
+
+      // Support posts are real Asset Pack sprites, drawn behind the ledge.
+      // Two posts support short spans; long spans receive a centre pier too.
+      const supportXs = [platform.x + 8, platform.x + width - 40];
+      if (platform.units >= 5) supportXs.splice(1, 0, platform.x + width / 2 - 16);
+
+      for (const worldX of supportXs) {
+        const screenX = worldX - this.cameraX;
+        if (screenX < -48 || screenX > this.width + 48) continue;
+        this.drawAsset(ctx, 'arch_wooden_post', worldX, supportBottom, scale);
+      }
+    }
+
     drawPlatforms(ctx) {
       for (const pl of this.platforms) {
+        const left = pl.x - this.cameraX;
+        const span = pl.units * 32;
+        if (left > this.width + 48 || left + span < -48) continue;
+
+        // Draw structural supports first so the platform visibly rests on them.
+        this.drawPlatformSupports(ctx, pl);
+
         for (let i = 0; i < pl.units; i++) {
           const x = pl.x + i * 32 - this.cameraX;
           if (x < -36 || x > this.width + 36) continue;

@@ -263,13 +263,16 @@
       const LOGICAL_HEIGHT = 270;
       const TILE_WIDTH = 1536;
 
+      // The near path and its ground-attached dressing are part of the playable
+      // world plane. They must move at the same rate as the gameplay camera;
+      // otherwise crates, posts and the floor visibly slide against each other.
       const DEFAULT_LAYER_SPEEDS = Object.freeze({
         sky:           0.00,
         far:           0.08,
         distantForest: 0.18,
         midground:     0.38,
-        near:          0.68,
-        foreground:    0.95
+        near:          1.00,
+        foreground:    1.00
       });
 
       const LAYER_ORDER = [
@@ -994,10 +997,10 @@
        * Helper: Draws an Ancient Stone & Aged-Bronze Tōrō Lantern
        * Includes a subtle warm crimson-ember inner flame (#941e2a / #c45c33)
        * and pixel-dithered warm light cast onto adjacent stone bevels.
-       */
-      function drawStoneLantern(surf, x, groundY, scale = 1.0) {
+       */      function drawStoneLantern(surf, x, groundY, scale = 1.0) {
         const s = scale;
-        // Base pedestal (Kiso)        surf.rect(x - 6 * s, groundY - 4 * s, 12 * s, 4 * s, C32.STONE_DARK);
+        // Base pedestal (Kiso)
+        surf.rect(x - 6 * s, groundY - 4 * s, 12 * s, 4 * s, C32.STONE_DARK);
         surf.rect(x - 5 * s, groundY - 5 * s, 10 * s, 1 * s, C32.STONE_LIGHT);
 
         // Pillar shaft (Sao)
@@ -1546,9 +1549,9 @@
           // previous positions of transparent layers remain as visual trails.
           bCtx.clearRect(0, 0, logicalW, LOGICAL_HEIGHT);
 
-          // Subtle ambient cloud drift on sky layer (1.2 px/sec)
-          const skyDrift = this.elapsedTime * 1.2;
-
+          // Keep the moon, stars and sky texture anchored. Drifting the entire
+          // sky canvas made the moon slide with the cloud sheet and looked like
+          // the whole world was moving independently of the camera.
           for (let i = 0; i < LAYER_ORDER.length; i++) {
             const name = LAYER_ORDER[i];
             const surface = this.layers[name];
@@ -1566,8 +1569,7 @@
               );
             }
 
-            const extra = name === "sky" ? skyDrift : 0;
-            this._drawWrappedLayer(bCtx, surface, speed, logicalW, extra);
+            this._drawWrappedLayer(bCtx, surface, speed, logicalW);
           }
 
           // Blit crisp logical pixel-art buffer to destination canvas with nearest-neighbor scaling
