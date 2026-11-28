@@ -634,7 +634,7 @@
 
         renderMistBands(ctx, plane, cameraX, parallax, color) {
           const period = Math.max(1, this.worldWidth);
-          const viewportWidth = ctx.canvas?.width || 480;
+          const viewportWidth = (ctx.canvas?.width || 480) / this.pixelScale;
           ctx.fillStyle = color;
           const snap = (value) => Math.round(value * this.pixelScale) / this.pixelScale;
 
@@ -699,7 +699,8 @@
             for (let i = 0; i < this.MAX_SPLASHES; i++) {
               const s = this.splashes[i];
               if (!s.active) continue;
-              pxRect(ctx, snapX(s.x - cameraX), s.y, 1 / this.pixelScale, 1 / this.pixelScale, s.color);
+              ctx.fillStyle = s.color;
+              ctx.fillRect(snapX(s.x - cameraX), Math.round(s.y), 1 / this.pixelScale, 1 / this.pixelScale);
             }
 
             // Concentric Puddle Ripples (1px pixel ellipses)
