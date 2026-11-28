@@ -1490,124 +1490,57 @@
         }
 
         _drawGradientSky(ctx, logicalW, state) {
-          const gradient = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT);
-          gradient.addColorStop(0, state.top);
-          gradient.addColorStop(0.48, state.mid);
-          gradient.addColorStop(0.78, state.horizon);
-          gradient.addColorStop(1, blendHex(state.horizon, state.mid, 0.18));
-          ctx.fillStyle = gradient;
-          ctx.fillRect(0, 0, logicalW, LOGICAL_HEIGHT);
-          const glow = ctx.createLinearGradient(0, 120, 0, 226);
-          glow.addColorStop(0, colorRgba(state.glow, 0));
-          glow.addColorStop(0.72, colorRgba(state.glow, 0.16 + state.warmth * 0.06));
-          glow.addColorStop(1, colorRgba(state.glow, 0));
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 116, logicalW, 112);
+          const bands=[[0,43,state.top],[43,43,state.mid],[86,43,state.horizon],[129,43,blendHex(state.horizon,state.mid,0.16)],[172,98,blendHex(state.horizon,state.mid,0.30)]];
+          for(const band of bands){ctx.fillStyle=band[2];ctx.fillRect(0,band[0],logicalW,band[1]);}
+          ctx.fillStyle=colorRgba(state.glow,0.10+state.warmth*0.05);ctx.fillRect(0,124,logicalW,2);
+          ctx.fillStyle=colorRgba(state.glow,0.035);ctx.fillRect(0,130,logicalW,1);
         }
 
         _drawCelestial(ctx, logicalW, state) {
-          const phase = state.phase;
-          if (state.daylight > 0.20) {
-            const progress = Math.max(0, Math.min(1, (phase - 0.16) / 0.64));
-            const x = logicalW * (0.08 + progress * 0.84) - this.cameraX * 0.015;
-            const y = 90 - Math.sin(progress * Math.PI) * 42;
-            const halo = ctx.createRadialGradient(x, y, 2, x, y, 34);
-            halo.addColorStop(0, colorRgba(state.glow, 0.30));
-            halo.addColorStop(1, colorRgba(state.glow, 0));
-            ctx.fillStyle = halo;
-            ctx.beginPath(); ctx.arc(x, y, 34, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = blendHex("#f1d8b0", "#fff1d6", state.daylight);
-            ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.fill();
-          } else {
-            const nightProgress = phase > 0.84 ? (phase - 0.84) / 0.16 : phase / 0.16;
-            const x = logicalW * (0.72 + Math.sin(nightProgress * Math.PI) * 0.12) - this.cameraX * 0.01;
-            const y = 55 + Math.sin(nightProgress * Math.PI * 2) * 8;
-            const halo = ctx.createRadialGradient(x, y, 2, x, y, 29);
-            halo.addColorStop(0, "rgba(196, 207, 222, 0.16)");
-            halo.addColorStop(1, "rgba(196, 207, 222, 0)");
-            ctx.fillStyle = halo;
-            ctx.beginPath(); ctx.arc(x, y, 29, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "#d8d8cf";
-            ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = state.top;
-            ctx.beginPath(); ctx.arc(x + 4, y - 2, 7, 0, Math.PI * 2); ctx.fill();
+          const phase=state.phase;
+          if(state.daylight>0.20){
+            const progress=Math.max(0,Math.min(1,(phase-0.16)/0.64));
+            const x=Math.round(logicalW*(0.08+progress*0.84)-this.cameraX*0.015);
+            const y=Math.round(91-Math.sin(progress*Math.PI)*39);
+            const sun=blendHex("#e4bd80","#fff0c8",state.daylight);
+            ctx.fillStyle=sun;ctx.fillRect(x-3,y-5,7,11);ctx.fillRect(x-5,y-3,11,7);
+            ctx.fillStyle=blendHex(sun,"#fff8dc",0.35);ctx.fillRect(x-1,y-3,3,7);
+            ctx.fillRect(x-1,y-8,2,2);ctx.fillRect(x-1,y+6,2,2);ctx.fillRect(x-8,y-1,2,2);ctx.fillRect(x+6,y-1,2,2);
+          }else{
+            const p=phase>0.84?(phase-0.84)/0.16:phase/0.16;
+            const x=Math.round(logicalW*(0.72+Math.sin(p*Math.PI)*0.12)-this.cameraX*0.01);
+            const y=Math.round(55+Math.sin(p*Math.PI*2)*8);
+            ctx.fillStyle="#c5c9c3";ctx.fillRect(x-4,y-5,8,10);ctx.fillRect(x-6,y-2,12,5);
+            ctx.fillStyle=state.top;ctx.fillRect(x,y-6,7,9);ctx.fillRect(x+2,y-3,6,5);
+            ctx.fillStyle="#d9d4bd";ctx.fillRect(x-2,y-3,2,2);
           }
         }
 
-        _drawCloudShape(ctx, x, y, width, height, color, alpha) {
-          ctx.save();
-          ctx.globalAlpha = alpha;
-          const fill = ctx.createLinearGradient(0, y, 0, y + height);
-          fill.addColorStop(0, colorRgba(blendHex(color, "#ffffff", 0.16), 0.92));
-          fill.addColorStop(1, colorRgba(blendHex(color, "#1b263c", 0.22), 0.78));
-          ctx.fillStyle = fill;
-          ctx.beginPath();
-          ctx.moveTo(x, y + height * 0.78);
-          ctx.bezierCurveTo(x + width * 0.08, y + height * 0.56, x + width * 0.12, y + height * 0.22, x + width * 0.30, y + height * 0.36);
-          ctx.bezierCurveTo(x + width * 0.40, y - height * 0.10, x + width * 0.58, y + height * 0.02, x + width * 0.66, y + height * 0.36);
-          ctx.bezierCurveTo(x + width * 0.83, y + height * 0.18, x + width * 0.93, y + height * 0.50, x + width, y + height * 0.72);
-          ctx.lineTo(x + width, y + height * 0.92);
-          ctx.lineTo(x, y + height * 0.92);
-          ctx.closePath(); ctx.fill();
-          ctx.restore();
+        _drawCloudShape(ctx,x,y,width,height,color,alpha){
+          const left=Math.round(x),top=Math.round(y),w=Math.max(12,Math.round(width)),h=Math.max(7,Math.round(height));
+          const rows=[[Math.round(w*.25),Math.round(w*.48),0],[Math.round(w*.12),Math.round(w*.78),Math.round(h*.22)],[0,w,Math.round(h*.45)],[Math.round(w*.08),Math.round(w*.86),Math.round(h*.68)]];
+          ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=color;
+          for(const row of rows)ctx.fillRect(left+row[0],top+row[2],row[1],Math.max(2,Math.round(h*.24)));
+          ctx.fillStyle="#263448";ctx.fillRect(left+Math.round(w*.12),top+h-2,Math.round(w*.72),2);ctx.restore();
         }
-
-        _drawClouds(ctx, logicalW, state) {
-          const baseColor = blendHex("#4b566e", "#e7e2d4", state.daylight);
-          const cloudColor = blendHex(baseColor, "#e2a17f", state.warmth * 0.30);
-          const clouds = [
-            { x: 65, y: 45, w: 108, h: 16, a: 0.72 },
-            { x: 290, y: 84, w: 145, h: 21, a: 0.52 },
-            { x: 535, y: 50, w: 126, h: 17, a: 0.68 },
-            { x: 765, y: 105, w: 170, h: 22, a: 0.43 },
-            { x: 1030, y: 58, w: 138, h: 18, a: 0.66 },
-            { x: 1275, y: 91, w: 164, h: 20, a: 0.48 },
-            { x: 1480, y: 42, w: 105, h: 15, a: 0.54 }
-          ];
-          const drift = this.elapsedTime * this.cloudWindSpeed;
-          const cameraOffset = this.cameraX * 0.028;
-          for (const cloud of clouds) {
-            const wrapped = ((cloud.x + drift - cameraOffset) % TILE_WIDTH + TILE_WIDTH) % TILE_WIDTH;
-            for (const copy of [-TILE_WIDTH, 0, TILE_WIDTH]) {
-              const x = wrapped + copy;
-              if (x + cloud.w < -10 || x > logicalW + 10) continue;
-              this._drawCloudShape(ctx, x, cloud.y, cloud.w, cloud.h, cloudColor, cloud.a);
-            }
+        _drawClouds(ctx,logicalW,state){
+          const base=blendHex("#546176","#e4e0d4",state.daylight),tone=blendHex(base,"#dba080",state.warmth*.24);
+          const clouds=[{x:65,y:45,w:108,h:16,a:.62},{x:290,y:84,w:145,h:21,a:.48},{x:535,y:50,w:126,h:17,a:.58},{x:765,y:105,w:170,h:22,a:.40},{x:1030,y:58,w:138,h:18,a:.56},{x:1275,y:91,w:164,h:20,a:.44},{x:1480,y:42,w:105,h:15,a:.50}];
+          const drift=this.elapsedTime*this.cloudWindSpeed,cam=this.cameraX*.028,scale=Math.max(1,this.renderScale);
+          for(const cloud of clouds){
+            const raw=((cloud.x+drift-cam)%TILE_WIDTH+TILE_WIDTH)%TILE_WIDTH;
+            const x0=Math.round(raw*scale)/scale;
+            for(const copy of [-TILE_WIDTH,0,TILE_WIDTH]){const x=x0+copy;if(x+cloud.w<-10||x>logicalW+10)continue;this._drawCloudShape(ctx,x,cloud.y,cloud.w,cloud.h,tone,cloud.a*(.72+state.daylight*.28));}
           }
         }
 
-        /**
-         * Draws a seamless layer with temporal sub-pixel blending.
-         * Two crisp copies one backing pixel apart are alpha-weighted so slow
-         * distant planes do not sit still for several frames and then jump.
-         */
-        _drawWrappedLayer(targetCtx, layerSurface, speed, logicalW, extraOffset = 0) {
-          const scrollX = this.cameraX * speed + extraOffset;
-          const backingScroll = scrollX * this.renderScale;
-          const basePixel = Math.floor(backingScroll);
-          const fraction = backingScroll - basePixel;
-          const tileWidthBacking = TILE_WIDTH * this.renderScale;
-
-          const drawAtBackingPixel = (pixelOffset, alpha) => {
-            if (alpha <= 0.001) return;
-            const normalized = ((pixelOffset % tileWidthBacking) + tileWidthBacking) % tileWidthBacking;
-            let drawX = -normalized / this.renderScale;
-
-            targetCtx.save();
-            targetCtx.globalAlpha = alpha;
-            while (drawX < logicalW) {
-              targetCtx.drawImage(layerSurface.canvas, drawX, 0);
-              drawX += TILE_WIDTH;
-            }
-            targetCtx.restore();
-          };
-
-          if (fraction < 0.001) {
-            drawAtBackingPixel(basePixel, 1);
-          } else {
-            drawAtBackingPixel(basePixel, 1 - fraction);
-            drawAtBackingPixel(basePixel + 1, fraction);
-          }
+        _drawWrappedLayer(targetCtx,layerSurface,speed,logicalW,extraOffset=0){
+          const scroll=this.cameraX*speed+extraOffset;
+          const tileBacking=TILE_WIDTH*this.renderScale;
+          const pixel=Math.round(scroll*this.renderScale);
+          const normalized=((pixel%tileBacking)+tileBacking)%tileBacking;
+          let x=-normalized/this.renderScale;
+          while(x<logicalW){targetCtx.drawImage(layerSurface.canvas,x,0);x+=TILE_WIDTH;}
         }
 
         /**
@@ -1623,7 +1556,7 @@
           const logicalW = Math.max(1, Math.floor(this.bufferCanvas.width / this.renderScale));
           const state = this._getSkyState();
           bCtx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
-          bCtx.imageSmoothingEnabled = true;
+          bCtx.imageSmoothingEnabled = false;
           bCtx.clearRect(0, 0, logicalW, LOGICAL_HEIGHT);
 
           this._drawGradientSky(bCtx, logicalW, state);
@@ -1637,34 +1570,11 @@
             bCtx.restore();
           }
 
-          bCtx.imageSmoothingEnabled = true;
+          bCtx.imageSmoothingEnabled = false;
           this._drawClouds(bCtx, logicalW, state);
           bCtx.imageSmoothingEnabled = false;
           for (const name of ["far", "distantForest", "midground", "near", "foreground"]) {
             this._drawWrappedLayer(bCtx, this.layers[name], this.speeds[name], logicalW);
-          }
-
-          if (state.warmth > 0.55) {
-            bCtx.save();
-            bCtx.globalCompositeOperation = "screen";
-            bCtx.globalAlpha = 0.035 + state.warmth * 0.035;
-            bCtx.fillStyle = "#d68d70";
-            bCtx.fillRect(0, 0, logicalW, LOGICAL_HEIGHT);
-            bCtx.restore();
-          } else if (state.daylight > 0.55) {
-            bCtx.save();
-            bCtx.globalCompositeOperation = "screen";
-            bCtx.globalAlpha = 0.025 + state.daylight * 0.025;
-            bCtx.fillStyle = "#a8cad8";
-            bCtx.fillRect(0, 0, logicalW, LOGICAL_HEIGHT);
-            bCtx.restore();
-          } else {
-            bCtx.save();
-            bCtx.globalCompositeOperation = "multiply";
-            bCtx.globalAlpha = 0.045;
-            bCtx.fillStyle = "#17243d";
-            bCtx.fillRect(0, 0, logicalW, LOGICAL_HEIGHT);
-            bCtx.restore();
           }
 
           ctx.save();

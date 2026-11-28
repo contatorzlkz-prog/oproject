@@ -703,3 +703,11 @@
         width: 248px;
       }
     }
+:root{--hud-margin:clamp(10px,2.5vh,24px);}
+#hud-location{top:clamp(12px,7vh,54px);max-width:calc(100vw - 24px);}
+.location-title{max-width:calc(100vw - 32px);font-size:clamp(11px,1.15vw,16px);text-align:center;}
+#hud-prompt{bottom:clamp(58px,11vh,84px);max-width:calc(100vw - 24px);}
+#hud-pause{box-sizing:border-box;padding:12px;overflow-y:auto;overscroll-behavior:contain;}
+.pause-box-frame{width:min(256px,calc(100vw - 28px));max-height:calc(100svh - 24px);overflow-y:auto;}
+.pause-box-inner{max-height:calc(100svh - 28px);overflow-y:auto;}
+@media(max-height:560px){#hud-location{top:10px;}#hud-prompt{bottom:56px;}.pause-box-inner{padding:12px 12px 10px;gap:9px;}.pause-header{gap:5px;}}

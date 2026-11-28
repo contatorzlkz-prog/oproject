@@ -1295,6 +1295,7 @@
           this._lastTime = 0;
 
           this._boundResize = this._handleResize.bind(this);
+          this._boundFullscreen = () => { this._handleResize(); this._renderSettingsUI(); };
           this._boundKeyDown = this._handleKeyDown.bind(this);
           this._boundKeyUp = this._handleKeyUp.bind(this);
           this._boundBlur = () => {
@@ -1315,6 +1316,7 @@
           this._bindGameplayEvents();
 
           window.addEventListener('resize', this._boundResize);
+          document.addEventListener('fullscreenchange', this._boundFullscreen);
           window.addEventListener('keydown', this._boundKeyDown);
           window.addEventListener('keyup', this._boundKeyUp);
           window.addEventListener('blur', this._boundBlur);
@@ -1389,6 +1391,7 @@
             this._rafId = null;
           }
           window.removeEventListener('resize', this._boundResize);
+          document.removeEventListener('fullscreenchange', this._boundFullscreen);
           window.removeEventListener('keydown', this._boundKeyDown);
           window.removeEventListener('keyup', this._boundKeyUp);
           window.removeEventListener('blur', this._boundBlur);
@@ -1429,32 +1432,24 @@
         }
 
         _handleResize() {
-          const vw = Math.max(1, window.innerWidth);
-          const vh = Math.max(1, window.innerHeight);
+          const vw = Math.max(1, Math.floor(window.innerWidth || document.documentElement.clientWidth || 480));
+          const vh = Math.max(1, Math.floor(window.innerHeight || document.documentElement.clientHeight || 270));
           const logicalH = 270;
-          const logicalW = Math.max(320, Math.round(logicalH * (vw / vh)));
-
-          // Never stretch 270px pixel art to a fractional browser scale.
-          // Render with an integer backing scale and present it 1:1 in CSS pixels.
-          const fitScale = Math.min(vw / logicalW, vh / logicalH);
-          const pixelScale = Math.max(1, Math.floor(fitScale));
+          const logicalW = Math.max(320, Math.ceil(logicalH * (vw / vh)));
+          const pixelScale = 1;
           this.renderScale = pixelScale;
           window.RoninPixelScale = pixelScale;
-
-          this.canvas.width = logicalW * pixelScale;
-          this.canvas.height = logicalH * pixelScale;
-          this.canvas.style.width = (logicalW * pixelScale) + 'px';
-          this.canvas.style.height = (logicalH * pixelScale) + 'px';
+          this.canvas.width = logicalW;
+          this.canvas.height = logicalH;
+          this.canvas.style.width = vw + 'px';
+          this.canvas.style.height = vh + 'px';
+          this.canvas.style.left = '0px';
+          this.canvas.style.top = '0px';
+          this.canvas.style.transform = 'none';
           this.ctx.imageSmoothingEnabled = false;
-          this.ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
-
-          if (window.RoninParallaxBackground?.setRenderScale) {
-            window.RoninParallaxBackground.setRenderScale(pixelScale);
-          }
-          if (window.RoninWeatherSystem?.setPixelScale) {
-            window.RoninWeatherSystem.setPixelScale(pixelScale);
-          }
-
+          this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+          if (window.RoninParallaxBackground?.setRenderScale) window.RoninParallaxBackground.setRenderScale(pixelScale);
+          if (window.RoninWeatherSystem?.setPixelScale) window.RoninWeatherSystem.setPixelScale(pixelScale);
           this.scene.resize(logicalW, logicalH);
         }
 
@@ -1742,16 +1737,15 @@
 
         _toggleFullscreen() {
           RoninAudio.playNav();
+          const syncViewport = () => requestAnimationFrame(() => {
+            this._handleResize();
+            this._renderSettingsUI();
+          });
           try {
-            if (!document.fullscreenElement) {
-              document.documentElement.requestFullscreen().catch(() => {});
-            } else {
-              document.exitFullscreen().catch(() => {});
-            }
-          } catch (e) {
-            // Gracefully ignored if sandboxed
-          }
-          setTimeout(() => this._renderSettingsUI(), 120);
+            const request = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+            if (request && typeof request.then === 'function') request.then(syncViewport).catch(syncViewport);
+            else syncViewport();
+          } catch (e) { syncViewport(); }
         }
 
         _renderSettingsUI() {

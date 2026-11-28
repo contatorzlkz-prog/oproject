@@ -115,21 +115,39 @@
         { x: 1930, y: 190, units: 5, tile: 'terrain_platform_stone' }
       ];
 
-      // Scene dressing built with the asset library's real pixel sprites.
+      // Three depth bands: small distant silhouettes, readable architecture, grounded foreground props.
       this.decorations = [
-        { name: 'arch_torii_gate', x: 430, bottom: GROUND_Y, scale: 1, layer: 'back' },
-        { name: 'arch_toro_lantern', x: 270, bottom: GROUND_Y, scale: 1, layer: 'back' },
-        { name: 'veg_bamboo_cluster', x: 190, bottom: GROUND_Y, scale: 1, layer: 'front' },
-        { name: 'prop_wood_crate', x: 355, bottom: GROUND_Y, scale: 1, layer: 'front' },
-        { name: 'veg_sakura_tree_small', x: 650, bottom: GROUND_Y, scale: 1, layer: 'back' },
-        { name: 'arch_toro_lantern', x: 710, bottom: GROUND_Y, scale: 1, layer: 'front' },
-        { name: 'prop_hokora_shrine', x: 1100, bottom: GROUND_Y, scale: 1, layer: 'back', interact: true },
-        { name: 'veg_bush_small', x: 1035, bottom: GROUND_Y, scale: 1, layer: 'front' },
-        { name: 'arch_wooden_fence', x: 1235, bottom: GROUND_Y, scale: 1, layer: 'back' },
-        { name: 'veg_sakura_tree_small', x: 1500, bottom: GROUND_Y, scale: 1.1, layer: 'back' },
-        { name: 'arch_toro_lantern', x: 1600, bottom: GROUND_Y, scale: 1, layer: 'front' },
-        { name: 'prop_wood_crate', x: 1850, bottom: GROUND_Y, scale: 1, layer: 'front' },
-        { name: 'arch_torii_gate', x: 2040, bottom: GROUND_Y, scale: 0.9, layer: 'back' }
+        { name: 'veg_sugi_cedar_large', x: 28, bottom: GROUND_Y, scale: 0.72, layer: 'back' },
+        { name: 'arch_toro_lantern', x: 278, bottom: GROUND_Y, scale: 0.92, layer: 'back' },
+        { name: 'arch_torii_gate', x: 438, bottom: GROUND_Y, scale: 0.94, layer: 'back' },
+        { name: 'veg_maple_tree_red', x: 628, bottom: GROUND_Y, scale: 0.88, layer: 'back', fps: 2 },
+        { name: 'veg_sugi_cedar_large', x: 1000, bottom: GROUND_Y, scale: 0.68, layer: 'back' },
+        { name: 'prop_hokora_shrine', x: 1100, bottom: GROUND_Y, scale: 0.96, layer: 'back', interact: true },
+        { name: 'prop_wind_chime', x: 1118, bottom: GROUND_Y - 36, scale: 0.86, layer: 'back', fps: 3, phase: 0.4 },
+        { name: 'arch_wooden_fence', x: 1235, bottom: GROUND_Y, scale: 0.92, layer: 'back' },
+        { name: 'arch_shimenawa_rope', x: 1222, bottom: GROUND_Y - 28, scale: 0.92, layer: 'back' },
+        { name: 'veg_maple_tree_red', x: 1380, bottom: GROUND_Y, scale: 0.86, layer: 'back', fps: 2, phase: 0.8 },
+        { name: 'veg_sakura_tree_small', x: 1500, bottom: GROUND_Y, scale: 0.96, layer: 'back' },
+        { name: 'veg_sugi_cedar_large', x: 1818, bottom: GROUND_Y, scale: 0.72, layer: 'back' },
+        { name: 'prop_wooden_signpost', x: 1960, bottom: GROUND_Y, scale: 0.92, layer: 'back' },
+        { name: 'arch_torii_gate', x: 2040, bottom: GROUND_Y, scale: 0.84, layer: 'back' },
+        { name: 'veg_bamboo_cluster', x: 184, bottom: GROUND_Y, scale: 0.90, layer: 'front' },
+        { name: 'veg_fern_patch', x: 232, bottom: GROUND_Y, scale: 1.00, layer: 'front' },
+        { name: 'prop_wood_crate', x: 356, bottom: GROUND_Y, scale: 0.90, layer: 'front' },
+        { name: 'prop_moss_boulder', x: 548, bottom: GROUND_Y, scale: 0.96, layer: 'front' },
+        { name: 'arch_toro_lantern', x: 748, bottom: GROUND_Y, scale: 0.92, layer: 'front', fps: 4 },
+        { name: 'veg_reed_clump', x: 806, bottom: GROUND_Y, scale: 0.96, layer: 'front', fps: 2, phase: 0.5 },
+        { name: 'prop_iron_brazier', x: 900, bottom: GROUND_Y, scale: 0.94, layer: 'front', fps: 6, phase: 0.3 },
+        { name: 'veg_fern_patch', x: 980, bottom: GROUND_Y, scale: 0.92, layer: 'front' },
+        { name: 'prop_stone_steps', x: 1038, bottom: GROUND_Y, scale: 0.92, layer: 'back' },
+        { name: 'prop_kitsune_statue', x: 1158, bottom: GROUND_Y, scale: 0.86, layer: 'front' },
+        { name: 'veg_bush_small', x: 1188, bottom: GROUND_Y, scale: 0.96, layer: 'front' },
+        { name: 'veg_fern_patch', x: 1470, bottom: GROUND_Y, scale: 0.94, layer: 'front' },
+        { name: 'arch_toro_lantern', x: 1600, bottom: GROUND_Y, scale: 0.90, layer: 'front', fps: 4, phase: 0.6 },
+        { name: 'veg_reed_clump', x: 1690, bottom: GROUND_Y, scale: 0.94, layer: 'front', fps: 2, phase: 1.3 },
+        { name: 'prop_moss_boulder', x: 1775, bottom: GROUND_Y, scale: 0.94, layer: 'front' },
+        { name: 'prop_sake_barrel', x: 1850, bottom: GROUND_Y, scale: 0.90, layer: 'front' },
+        { name: 'veg_mushroom_cluster', x: 2170, bottom: GROUND_Y, scale: 0.96, layer: 'front' }
       ];
 
       this.puddles = [
@@ -653,8 +671,15 @@
     }
 
     drawDecorations(ctx, layer) {
-      const visible = this.decorations.filter((d) => d.layer === layer).sort((a, b) => a.bottom - b.bottom);
-      for (const d of visible) this.drawAsset(ctx, d.name, d.x, d.bottom, d.scale);
+      for (const d of this.decorations) {
+        if (d.layer !== layer) continue;
+        const meta = this.getAssetMeta(d.name);
+        const fps = d.fps || meta?.fps || 0;
+        const frame = meta && meta.frameCount > 1
+          ? Math.floor((this.time + (d.phase || 0)) * Math.max(1, fps)) % meta.frameCount
+          : 0;
+        this.drawAsset(ctx, d.name, d.x, d.bottom, d.scale, { frame });
+      }
     }
 
     drawSlash(ctx, slash) {

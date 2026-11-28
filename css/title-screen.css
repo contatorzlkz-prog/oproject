@@ -39,13 +39,12 @@
     /* Full-Viewport Crisp Pixel-Art Canvas */
     #ronin-canvas {
       position: fixed;
-      left: 50%;
-      top: 50%;
-      width: auto;
-      height: auto;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
       max-width: none;
       max-height: none;
-      transform: translate(-50%, -50%);
+      transform: none;
       display: block;
       background: var(--void);
       image-rendering: -moz-crisp-edges;
@@ -630,3 +629,10 @@
         margin-bottom: 1.5rem;
       }
     }
+/* Safe overlays for windowed and fullscreen aspect ratios. */
+#ronin-title-screen{box-sizing:border-box;padding:clamp(14px,5vh,52px) clamp(16px,7vw,96px);}
+.title-container{width:min(340px,calc(100vw - 32px));min-width:min(240px,calc(100vw - 32px));}
+.modal-backdrop{box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:clamp(12px,2.2vw,24px);}
+.feudal-panel{width:min(420px,calc(100vw - 24px));max-height:calc(100svh - 24px);overflow-y:auto;padding:clamp(14px,2.2vw,22px) clamp(14px,2.4vw,24px);}
+@media(max-height:560px){#ronin-title-screen{padding-block:10px;}.game-title-block{margin-bottom:1rem;}.modal-backdrop{align-items:flex-start;}.feudal-panel{margin-block:auto;}}
+@media(max-width:380px){#ronin-title-screen{padding-inline:14px;}.title-container{min-width:min(220px,calc(100vw - 28px));}}

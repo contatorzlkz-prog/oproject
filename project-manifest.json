@@ -5,9 +5,15 @@
   "workbench": "workbench.html",
   "runtime": {
     "html": "index.html",
-    "css": ["css/title-screen.css", "css/gameplay.css", "modules/hud/css/ronin-hud.css"],
+    "css": [
+      "css/title-screen.css",
+      "css/gameplay.css",
+      "modules/hud/css/ronin-hud.css"
+    ],
     "js": [
       "modules/assets/asset-core.js",
+      "modules/assets/asset-pack-v2.js",
+      "modules/assets/asset-pack-v3.js",
       "modules/background/parallax-engine.js",
       "js/character-sprites.js",
       "js/ronin-hud-runtime.js",
@@ -17,15 +23,90 @@
     "status": "integrated playable browser prototype"
   },
   "modules": {
-    "titleScreen": { "html": "index.html", "css": "css/title-screen.css", "js": "js/title-screen.js", "status": "integrated" },
-    "gameplay": { "js": "js/gameplay-runtime.js", "status": "playable first slice; no enemies/objectives yet" },
-    "character": { "js": "js/character-sprites.js", "preview": "modules/character/index.html", "api": "RoninCharacterSprites", "stats": { "animations": 13, "frames": 72, "nativeSize": "96x96" }, "status": "integrated; visual art remains iterative" },
-    "background": { "html": "modules/background/index.html", "js": ["modules/background/parallax-engine.js", "modules/background/parallax-preview.js"], "api": "RoninParallaxBackground", "layers": 6, "status": "integrated and independently previewable" },
-    "assets": { "html": "modules/assets/index.html", "js": ["modules/assets/asset-core.js", "modules/assets/asset-pack-editor.js"], "api": "RoninAssetPack", "stats": { "sprites": 53, "frames": 86 }, "status": "integrated; 11 priority assets upgraded to V2 artwork" },
-    "weather": { "api": "RoninWeatherSystem", "features": ["rain planes", "roof drips", "splashes", "puddle ripples", "mist"], "status": "single shared instance" },
-    "hud": { "html": "modules/hud/index.html", "css": "modules/hud/css/ronin-hud.css", "js": "js/ronin-hud-runtime.js", "api": "RoninHUD", "status": "integrated into gameplay" }
+    "titleScreen": {
+      "html": "index.html",
+      "css": "css/title-screen.css",
+      "js": "js/title-screen.js",
+      "status": "integrated"
+    },
+    "gameplay": {
+      "js": "js/gameplay-runtime.js",
+      "status": "playable first slice; no enemies/objectives yet"
+    },
+    "character": {
+      "js": "js/character-sprites.js",
+      "preview": "modules/character/index.html",
+      "api": "RoninCharacterSprites",
+      "stats": {
+        "animations": 13,
+        "frames": 72,
+        "nativeSize": "96x96"
+      },
+      "status": "integrated; visual art remains iterative"
+    },
+    "background": {
+      "html": "modules/background/index.html",
+      "js": [
+        "modules/background/parallax-engine.js",
+        "modules/background/parallax-preview.js"
+      ],
+      "api": "RoninParallaxBackground",
+      "layers": 6,
+      "status": "integrated; stable snapped parallax with pixel-art sky and clouds"
+    },
+    "assets": {
+      "html": "modules/assets/index.html",
+      "js": [
+        "modules/assets/asset-core.js",
+        "modules/assets/asset-pack-v2.js",
+        "modules/assets/asset-pack-v3.js",
+        "modules/assets/asset-pack-editor.js"
+      ],
+      "api": "RoninAssetPack",
+      "stats": {
+        "sprites": 66,
+        "frames": 105
+      },
+      "status": "integrated; V2 priority artwork plus 13 new V3 environment sprites"
+    },
+    "weather": {
+      "api": "RoninWeatherSystem",
+      "features": [
+        "rain planes",
+        "roof drips",
+        "splashes",
+        "puddle ripples",
+        "mist"
+      ],
+      "status": "single shared instance"
+    },
+    "hud": {
+      "html": "modules/hud/index.html",
+      "css": "modules/hud/css/ronin-hud.css",
+      "js": "js/ronin-hud-runtime.js",
+      "api": "RoninHUD",
+      "status": "integrated into gameplay"
+    }
   },
-  "controls": { "move": "A/D or arrows", "jump": "W/Space/Up", "dash": "C or Shift", "roll": "S/Down", "katana": "Z", "kunai": "X", "super": "Hold L to charge and release automatically", "interact": "E", "pause": "Escape" },
-  "environment": { "sky": "smooth dynamic gradient", "cycle": "automatic 9-minute day/night", "clouds": "independent continuous wind drift" },
-  "save": { "type": "localStorage", "key": "ronin_save_v1", "status": "local browser position save" }
+  "controls": {
+    "move": "A/D or arrows",
+    "jump": "W/Space/Up",
+    "dash": "C or Shift",
+    "roll": "S/Down",
+    "katana": "Z",
+    "kunai": "X",
+    "super": "Hold L to charge and release automatically",
+    "interact": "E",
+    "pause": "Escape"
+  },
+  "environment": {
+    "sky": "stepped pixel-art palette",
+    "cycle": "automatic 9-minute day/night",
+    "clouds": "pixel cloud clusters with integer-aligned wind drift"
+  },
+  "save": {
+    "type": "localStorage",
+    "key": "ronin_save_v1",
+    "status": "local browser position save"
+  }
 }
