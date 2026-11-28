@@ -75,7 +75,6 @@ ronin-project/
 │   ├── background/   # motor de parallax + preview
 │   ├── character/    # laboratório e preview de animações
 │   └── hud/          # HUD modular, CSS, markup e preview
-├── originals/        # cópias das versões de entrada para rollback
 ├── docs/
 └── project-manifest.json
 ```
