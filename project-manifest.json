@@ -17,10 +17,11 @@
       "modules/background/parallax-engine.js",
       "js/character-sprites.js",
       "js/ronin-hud-runtime.js",
+      "js/ronin-weather.js",
       "js/title-screen.js",
       "js/gameplay-runtime.js"
     ],
-    "status": "integrated playable browser prototype"
+    "status": "integrated playable browser prototype with advanced pixel-art rain and water engine"
   },
   "modules": {
     "titleScreen": {
@@ -70,15 +71,18 @@
       "status": "integrated; V2 priority artwork plus 13 new V3 environment sprites"
     },
     "weather": {
+      "js": "js/ronin-weather.js",
       "api": "RoninWeatherSystem",
       "features": [
-        "rain planes",
-        "roof drips",
-        "splashes",
-        "puddle ripples",
-        "mist"
+        "three rain depth planes",
+        "material-aware surface collisions",
+        "roof and cedar drips",
+        "runoff rivulets",
+        "puddle ripples and reflections",
+        "ground splash particles",
+        "wind and intensity presets"
       ],
-      "status": "single shared instance"
+      "status": "integrated with gameplay world surfaces and shared render loop"
     },
     "hud": {
       "html": "modules/hud/index.html",
