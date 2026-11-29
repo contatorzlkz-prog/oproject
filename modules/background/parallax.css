@@ -1,8 +1,0 @@
-* , *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: #0c101c; color: #c7aa7b; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; user-select: none; -webkit-user-select: none; touch-action: none; }
-#parallax-viewport { display: block; width: 100vw; height: 100vh; cursor: grab; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
-#parallax-viewport:active { cursor: grabbing; }
-#tech-badge { position: fixed; top: 12px; left: 12px; padding: 5px 10px; background: rgba(12,16,28,.84); border: 1px solid #4c5569; border-radius: 3px; font-size: 11px; letter-spacing: .04em; color: #c7aa7b; pointer-events: none; z-index: 10; white-space: nowrap; box-shadow: 0 2px 8px rgba(12,16,28,.7); }
-#tech-badge .sep { color: #4c5569; margin: 0 6px; }
-#time-readout { color: #e2d3b3; }
-#tech-badge .hint { color: #68738a; }

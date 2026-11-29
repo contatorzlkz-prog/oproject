@@ -5,7 +5,7 @@ where py >nul 2>&1
 if %errorlevel%==0 goto use_py
 where python >nul 2>&1
 if %errorlevel%==0 goto use_python
-echo Python nao encontrado. Instale Python 3 ou abra um servidor local nesta pasta.
+echo Python nao encontrado. Abra index.html diretamente no navegador ou instale Python 3.
 pause
 exit /b 1
 

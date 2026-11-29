@@ -1,112 +1,34 @@
 {
   "name": "RONIN",
-  "version": "0.1.0-playable-slice",
+  "version": "0.2.0-interface-reset",
   "entry": "index.html",
-  "workbench": "workbench.html",
+  "promptStudio": "prompts/index.html",
+  "status": "interface-only foundation; gameplay rebuilt in isolated modules",
   "runtime": {
     "html": "index.html",
     "css": [
       "css/title-screen.css",
-      "css/gameplay.css",
-      "modules/hud/css/ronin-hud.css"
+      "modules/hud/css/ronin-hud.css",
+      "css/interface.css"
     ],
     "js": [
-      "modules/assets/asset-core.js",
-      "modules/assets/asset-pack-v2.js",
-      "modules/assets/asset-pack-v3.js",
-      "modules/background/parallax-engine.js",
-      "js/character-sprites.js",
-      "js/ronin-hud-runtime.js",
-      "js/title-screen.js",
-      "js/gameplay-runtime.js"
-    ],
-    "status": "integrated playable browser prototype"
+      "js/interface.js"
+    ]
   },
-  "modules": {
-    "titleScreen": {
-      "html": "index.html",
-      "css": "css/title-screen.css",
-      "js": "js/title-screen.js",
-      "status": "integrated"
-    },
-    "gameplay": {
-      "js": "js/gameplay-runtime.js",
-      "status": "playable first slice; no enemies/objectives yet"
-    },
-    "character": {
-      "js": "js/character-sprites.js",
-      "preview": "modules/character/index.html",
-      "api": "RoninCharacterSprites",
-      "stats": {
-        "animations": 13,
-        "frames": 72,
-        "nativeSize": "96x96"
-      },
-      "status": "integrated; visual art remains iterative"
-    },
-    "background": {
-      "html": "modules/background/index.html",
-      "js": [
-        "modules/background/parallax-engine.js",
-        "modules/background/parallax-preview.js"
-      ],
-      "api": "RoninParallaxBackground",
-      "layers": 6,
-      "status": "integrated; stable snapped parallax with pixel-art sky and clouds"
-    },
-    "assets": {
-      "html": "modules/assets/index.html",
-      "js": [
-        "modules/assets/asset-core.js",
-        "modules/assets/asset-pack-v2.js",
-        "modules/assets/asset-pack-v3.js",
-        "modules/assets/asset-pack-editor.js"
-      ],
-      "api": "RoninAssetPack",
-      "stats": {
-        "sprites": 66,
-        "frames": 105
-      },
-      "status": "integrated; V2 priority artwork plus 13 new V3 environment sprites"
-    },
-    "weather": {
-      "api": "RoninWeatherSystem",
-      "features": [
-        "rain planes",
-        "roof drips",
-        "splashes",
-        "puddle ripples",
-        "mist"
-      ],
-      "status": "single shared instance"
-    },
-    "hud": {
-      "html": "modules/hud/index.html",
-      "css": "modules/hud/css/ronin-hud.css",
-      "js": "js/ronin-hud-runtime.js",
-      "api": "RoninHUD",
-      "status": "integrated into gameplay"
-    }
-  },
-  "controls": {
-    "move": "A/D or arrows",
-    "jump": "W/Space/Up",
-    "dash": "C or Shift",
-    "roll": "S/Down",
-    "katana": "Z",
-    "kunai": "X",
-    "super": "Hold L to charge and release automatically",
-    "interact": "E",
-    "pause": "Escape"
-  },
-  "environment": {
-    "sky": "stepped pixel-art palette",
-    "cycle": "automatic 9-minute day/night",
-    "clouds": "pixel cloud clusters with integer-aligned wind drift"
-  },
-  "save": {
-    "type": "localStorage",
-    "key": "ronin_save_v1",
-    "status": "local browser position save"
-  }
+  "preserved": [
+    "main menu",
+    "settings",
+    "credits",
+    "HUD",
+    "pause menu"
+  ],
+  "removedFromCurrentTree": [
+    "old gameplay runtime",
+    "old character sprites",
+    "old parallax and weather engines",
+    "old asset packs and editor",
+    "old standalone module previews and workbench",
+    "obsolete gameplay documentation"
+  ],
+  "nextWorkflow": "Create and approve one standalone HTML preview per prompt before integration."
 }

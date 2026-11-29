@@ -1,29 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>RONIN — Main Menu</title>
-  <!-- Feudal Serif & Clean Monospace Typography -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+JP:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-
-    <link rel="stylesheet" href="css/title-screen.css">
-    <link rel="stylesheet" href="modules/hud/css/ronin-hud.css">
-    <link rel="stylesheet" href="css/gameplay.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090d14">
+<meta name="description" content="RONIN — base visual e interface do projeto.">
+<title>RONIN — Interface</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+JP:wght@600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/title-screen.css">
+<link rel="stylesheet" href="modules/hud/css/ronin-hud.css">
+<link rel="stylesheet" href="css/interface.css">
 </head>
 <body>
-  <!-- Unified Low-Resolution Pixel-Art Canvas (Scaled Crisp to 100vw x 100vh) -->
-  <canvas id="ronin-canvas"></canvas>
+<div class="ronin-backdrop" aria-hidden="true">
+<svg class="ronin-landscape" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<rect width="1600" height="900" fill="#090d14"/>
+<path d="M0 430 120 350 220 390 360 270 485 360 610 300 760 410 900 315 1030 390 1170 270 1300 365 1450 305 1600 400V900H0Z" fill="#101927"/>
+<path d="M0 520 150 450 290 490 420 390 565 485 710 420 850 510 1010 430 1160 500 1310 410 1470 485 1600 445V900H0Z" fill="#141f30"/>
+<path d="M0 620 130 550 260 580 410 500 540 585 690 520 820 600 980 510 1130 580 1280 510 1430 570 1600 520V900H0Z" fill="#182438"/>
+<circle cx="1190" cy="188" r="42" fill="#cbb892" opacity=".8"/>
+<path d="M0 690H1600V900H0Z" fill="#0b121b"/>
+<g fill="#090d14">
+<path d="M75 690V510h12v-72h7v72h12v180zM54 520h74v10H54zM43 502h96v12H43z"/>
+<path d="M1380 690V560h10v-60h8v60h10v130zM1358 570h72v9h-72zM1348 552h92v10h-92z"/>
+<path d="M220 690l18-95 10 95zM230 625l-21-42 8-4 19 35 16-38 8 4-19 45z"/>
+<path d="M1450 690l18-105 10 105zM1458 625l-18-42 8-4 17 35 17-38 8 4-20 45z"/>
+</g>
+<g fill="#0d1723">
+<path d="M0 740l30-90 15 90 28-120 18 120 34-96 20 96v160H0z"/>
+<path d="M220 760l25-120 18 120 30-155 20 155 25-95 22 95v140H220z"/>
+<path d="M1190 770l24-120 18 120 30-150 20 150 27-100 18 100v130h-137z"/>
+<path d="M1410 760l24-130 17 130 28-90 18 90v140h-105z"/>
+</g>
+<g stroke="#39495c" stroke-width="2" opacity=".45"><path d="M0 742H1600"/><path d="M0 785H1600" opacity=".35"/></g>
+<g fill="#cbb892" opacity=".55">
+<rect x="312" y="706" width="3" height="3"/><rect x="356" y="738" width="2" height="2"/>
+<rect x="1020" y="688" width="3" height="3"/><rect x="1082" y="720" width="2" height="2"/>
+<rect x="1262" y="754" width="2" height="2"/><rect x="780" y="760" width="2" height="2"/>
+</g>
+</svg>
+<div class="backdrop-cloud backdrop-cloud-one"></div>
+<div class="backdrop-cloud backdrop-cloud-two"></div>
+<div class="backdrop-vignette"></div>
+<div class="backdrop-rain"></div>
+</div>
 
-  <!-- Cinematic Ink Curtain Wipe -->
-  <div id="ink-curtain" aria-hidden="true"></div>
-
-  <!-- =========================================================================
-       MAIN TITLE SCREEN OVERLAY
-       ========================================================================= -->
-  <main id="ronin-title-screen" class="is-visible" aria-label="Tela Inicial de RONIN">
+<main id="ronin-title-screen" class="is-visible" aria-label="Tela Inicial de RONIN">
     <div class="title-container">
       <header class="game-title-block">
         <div class="title-row">
@@ -80,11 +104,7 @@
       </nav>
     </div>
   </main>
-
-  <!-- =========================================================================
-       SETTINGS PANEL (CONFIGURAÇÕES)
-       ========================================================================= -->
-  <section id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+<section id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="feudal-panel">
       <div class="panel-header">
         <h2 id="settings-title" class="panel-title">CONFIGURAÇÕES</h2>
@@ -128,11 +148,7 @@
       </div>
     </div>
   </section>
-
-  <!-- =========================================================================
-       CREDITS PANEL (CRÉDITOS)
-       ========================================================================= -->
-  <section id="credits-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="credits-title">
+<section id="credits-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="credits-title">
     <div class="feudal-panel">
       <div class="panel-header">
         <h2 id="credits-title" class="panel-title">CRÉDITOS</h2>
@@ -164,8 +180,17 @@
     </div>
   </section>
 
-  <!-- HUD reutilizável (oculto até começar o gameplay) -->
-  <div id="ronin-hud-root" hidden role="region" aria-label="Interface do Jogo RONIN">
+<section id="game-preview-screen" hidden aria-label="Prévia da interface do jogo">
+<div class="preview-card">
+<div class="preview-eyebrow"><span class="preview-dot"></span> RONIN / PRÉVIA DE INTERFACE</div>
+<h2>O CAMINHO AINDA SERÁ CONSTRUÍDO.</h2>
+<p>Esta base contém somente a interface. Personagem, cenário e sistemas de jogo serão reconstruídos em módulos separados.</p>
+<button id="preview-pause-button" class="panel-close-btn" type="button">ABRIR PAUSA <span aria-hidden="true">↗</span></button>
+</div>
+<div class="preview-footer">ESC <span>·</span> PAUSAR <span class="preview-footer-divider">/</span> INTERFACE ISOLADA</div>
+</section>
+
+<div id="ronin-hud-root" hidden role="region" aria-label="Interface do Jogo RONIN">
 
     <!-- Feedback sutil de dano nas bordas -->
     <div id="hud-damage-flash" aria-hidden="true"></div>
@@ -312,28 +337,7 @@
     </section>
 
   </div>
-
-
-  <div id="ronin-touch-controls" hidden aria-label="Controles de toque">
-    <div class="touch-movement">
-      <button id="touch-left" type="button" aria-label="Mover para a esquerda">◀</button>
-      <button id="touch-right" type="button" aria-label="Mover para a direita">▶</button>
-    </div>
-    <div class="touch-actions">
-      <button id="touch-roll" type="button" aria-label="Rolar">ROLAR</button>
-      <button id="touch-dash" type="button" aria-label="Avançar rapidamente">DASH</button>
-      <button id="touch-attack" type="button" aria-label="Atacar">CORTE</button>
-      <button id="touch-jump" type="button" aria-label="Pular">PULO</button>
-    </div>
-  </div>
-
-    <script src="modules/assets/asset-core.js" defer></script>
-    <script src="modules/assets/asset-pack-v2.js" defer></script>
-    <script src="modules/assets/asset-pack-v3.js" defer></script>
-    <script src="modules/background/parallax-engine.js" defer></script>
-    <script src="js/character-sprites.js" defer></script>
-    <script src="js/ronin-hud-runtime.js" defer></script>
-    <script src="js/title-screen.js" defer></script>
-    <script src="js/gameplay-runtime.js" defer></script>
+<div id="ronin-toast" role="status" aria-live="polite"></div>
+<script src="js/interface.js" defer></script>
 </body>
 </html>
