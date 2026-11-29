@@ -200,6 +200,7 @@
         global.RoninParallaxBackground.resize(this.width, this.height);
       }
       global.RoninWeatherSystem?.setPixelScale?.(this.renderScale);
+      global.RoninWeatherSystem?.setViewport?.(this.width, this.height);
       this.configureWorldSurfaces();
     }
 
@@ -232,10 +233,27 @@
 
     configureWorldSurfaces() {
       if (!global.RoninWeatherSystem) return;
+      const canopies = this.decorations
+        .filter((d) => d.layer === 'back' && ['veg_sugi_cedar_large', 'veg_maple_tree_red'].includes(d.name))
+        .map((d) => {
+          const meta = this.getAssetMeta(d.name);
+          const opaqueTop = meta?.opaqueBounds?.top ?? 0;
+          const opaqueBottom = meta?.opaqueBounds?.bottom ?? meta?.height ?? 32;
+          const visibleHeight = Math.max(8, opaqueBottom - opaqueTop);
+          return {
+            x: d.x + (meta?.width || 32) * d.scale * 0.18,
+            y: d.bottom - visibleHeight * d.scale + opaqueTop * d.scale + 10,
+            w: Math.max(14, (meta?.width || 32) * d.scale * 0.58),
+            rate: 0.38
+          };
+        });
       global.RoninWeatherSystem.setEnvironmentSurfaces({
         width: WORLD_WIDTH,
         height: this.height,
         groundY: GROUND_Y,
+        platforms: this.platforms,
+        rocks: this.rocks,
+        canopies,
         roofEmitters: [
           { x: 450, y: 132, targetY: GROUND_Y },
           { x: 480, y: 134, targetY: GROUND_Y },
@@ -374,7 +392,9 @@
             w: 34,
             h: 7
           },
-          rocks: this.rocks
+          rocks: this.rocks,
+          viewportWidth: this.width,
+          viewportHeight: this.height
         });
       }
     }
@@ -736,6 +756,8 @@
       global.RoninWeatherSystem?.renderPlane(ctx, 0, cameraX);
       this.drawDecorations(ctx, 'back');
       this.drawPlatforms(ctx);
+      // Water surfaces sit behind the ronin; foreground rain is drawn later.
+      global.RoninWeatherSystem?.renderGround?.(ctx, cameraX);
 
       // The actual 96x96 hand-built sprite bank replaces the menu's placeholder ronin.
       const player = this.player;
