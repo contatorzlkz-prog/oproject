@@ -485,7 +485,7 @@
           };
           seedLayer(this.distantPool, Math.round(params.distantRate * 0.9), 145, 200, 3, 5, 0.45, 0.25, true);
           seedLayer(this.midPool, Math.round(params.midRate * 0.65), 290, 365, 6, 10, 0.85, 1, false);
-          seedLayer(this.nearPool, Math.round(params.nearRate * 0.45), 440, 535, 11, 16, 1.25, 1, false);
+          seedLayer(this.nearPool, Math.round(params.nearRate * 0.45), 440, 535, 11, 16, 1.25, 1.35, false);
         }
 
         spawnGroundDroplet(x, y, vx, vy, maxLife, color, size = 1, canRipple = false) {
@@ -546,7 +546,7 @@
           while (this.nearAcc >= 1) {
             this.nearAcc -= 1;
             const p = this.nearPool.acquire(); if (!p) break;
-            p.x = cameraX + Math.random() * (viewportWidth + margin * 2) - margin;
+            p.x = cameraX * 1.35 + Math.random() * (viewportWidth + margin * 2) - margin;
             p.y = -16 - Math.random() * 20; p.vy = (445 + Math.random() * 95) * params.speedMult;
             p.vx = windVel * 1.25 + (Math.random() - 0.5) * 18; p.len = 11 + ((Math.random() * 6) | 0);
             p.shade = Math.random() > 0.4 ? 1 : 0;
@@ -558,7 +558,7 @@
               this.nearPool.release(i); continue;
             }
             p.x = nx; p.y = ny;
-            if (p.y > worldHeight + 16 || p.x < left(1) || p.x > right(1)) this.nearPool.release(i);
+            if (p.y > worldHeight + 16 || p.x < left(1.35) || p.x > right(1.35)) this.nearPool.release(i);
           }
 
           for (let i = this.groundWaterPool.activeCount - 1; i >= 0; i--) {
@@ -1196,7 +1196,7 @@
         }
         renderPlane(ctx, plane, cameraX = this.cameraX) {
           if (!this.enabled) return;
-          const factor = plane === 0 ? 0.25 : 1;
+          const factor = plane === 0 ? 0.25 : (plane === 2 ? 1.35 : 1);
           ctx.save(); ctx.translate(-cameraX * factor, 0);
           if (plane === 0) this.rain.renderDistant(ctx);
           else if (plane === 1) this.rain.renderMidground(ctx);
