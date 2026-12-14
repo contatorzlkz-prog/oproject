@@ -451,7 +451,7 @@ def analyze_audio(
         "bass": bass,
         "low_impacts": impacts,
         "note_count": len(melody) + len(bass),
-        "method": f"isolated-stem HPSS + harmonic salience ({profile})",
+        "method": f"native mixed-audio HPSS + harmonic salience ({profile})",
         "coverage": {
             "melody": round(melody_coverage, 3),
             "bass": round(bass_coverage, 3),
@@ -465,7 +465,7 @@ def detect_percussion_onsets(
     minimum_interval: float = 0.075,
     progress: ProgressCallback | None = None,
 ) -> list[float]:
-    """Detect rhythmic transients in the isolated drums stem (not piano notes)."""
+    """Detect rhythmic transients in the full mix, without converting them to piano notes."""
     samples, sample_rate = _read_mono_pcm(path)
     if len(samples) < 2048:
         return []
@@ -489,6 +489,8 @@ def detect_percussion_onsets(
     del magnitude, compressed
 
     if spectral_flux.size < 3 or float(np.max(spectral_flux)) <= 1e-6:
+        if progress:
+            progress("percussion", 100)
         return []
     smoothed = median_filter(spectral_flux, size=3, mode="nearest")
     threshold = max(
