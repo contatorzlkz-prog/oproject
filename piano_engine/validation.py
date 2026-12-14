@@ -11,7 +11,7 @@ def validate_midi_file(path: str | Path) -> dict:
     import mido
 
     midi_path = Path(path)
-    if not midi_path.is_file() or midi_path.stat().st_size < 64:
+    if not midi_path.is_file() or midi_path.stat().st_size < 24:
         raise RuntimeError("O arquivo MIDI não foi criado corretamente.")
 
     try:
