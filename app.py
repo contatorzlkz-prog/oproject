@@ -12,9 +12,10 @@ from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadF
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from piano_engine.analysis import analyze_audio, detect_percussion_onsets
+from piano_engine.analysis import detect_percussion_onsets
 from piano_engine.arrangement import build_piano_arrangement
 from piano_engine.separation import separate_sources
+from piano_engine.transcription import load_transcription_models, transcribe_stem
 from piano_engine.validation import validate_export_bundle
 from piano_engine.midi import write_piano_midi
 from piano_engine.synthesis import render_piano_audio
@@ -110,24 +111,60 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
 
         stems = separate_sources(decoded_path, stem_dir, ROOT / ".tools" / "audio-separator-models", report_separation)
         mono_dir.mkdir(parents=True, exist_ok=True)
-        mono_stems = {}
-        for index, name in enumerate(("vocals", "other", "bass", "drums")):
-            mono_stems[name] = _decode_audio(ffmpeg, stems[name], mono_dir / (name + ".wav"), channels=1, sample_rate=11025)
-            update_job(job_id, stage="analysis", percent=34 + (index + 1) * 2, message="Preparando faixa separada: " + name + ".")
+        drums_mono = _decode_audio(
+            ffmpeg, stems["drums"], mono_dir / "drums.wav",
+            channels=1, sample_rate=11025,
+        )
+        update_job(
+            job_id, stage="analysis", percent=35,
+            message="Faixas separadas. Carregando o detector de notas.",
+        )
 
-        def analyse_profile(stem_name: str, profile: str, label: str, base: int) -> dict:
-            segments = {"spectrogram": (0, 5), "hpss": (5, 30), "salience": (30, 52), "tracking": (52, 100)}
+        def report_models(stage: str, value: int) -> None:
+            overall = 35 + int(value * 0.07)
+            message = (
+                "Baixando e carregando os modelos de detecção pela primeira vez."
+                if value < 100 else "Modelos de detecção carregados."
+            )
+            update_job(
+                job_id, stage="analysis", percent=min(42, overall),
+                message=message,
+            )
+
+        models = load_transcription_models(
+            ROOT / ".tools" / "dettato-models",
+            progress=report_models,
+        )
+
+        def transcribe_role(stem_name: str, role: str, label: str, start: int) -> dict:
             def report(stage: str, value: int) -> None:
-                start, span = segments.get(stage, (0, 100))
-                local = start + int(value * span / 100)
-                update_job(job_id, stage="analysis", percent=min(base + 14, base + int(local * 0.14)), message="Identificando notas na faixa " + label + ".")
-            return analyze_audio(mono_stems[stem_name], progress=report, profile=profile)
+                if stage == "prepare":
+                    local = int(value * 0.06)
+                elif stage == "inference":
+                    local = 6 + int(value * 0.88)
+                else:
+                    local = 100
+                overall = start + int(local * 0.14)
+                update_job(
+                    job_id,
+                    stage="analysis",
+                    percent=min(start + 14, overall),
+                    message="Detectando e corrigindo notas na faixa " + label + ".",
+                )
 
-        vocal_result = analyse_profile("vocals", "vocal", "vocal", 42)
-        other_result = analyse_profile("other", "other", "instrumental", 56)
-        bass_result = analyse_profile("bass", "bass", "baixo", 70)
-        update_job(job_id, stage="analysis", percent=85, message="Identificando ataques da bateria sem convertê-los em notas.")
-        drum_onsets = detect_percussion_onsets(mono_stems["drums"])
+            return transcribe_stem(
+                stems[stem_name], role, models, progress=report
+            )
+
+        vocal_result = transcribe_role("vocals", "vocal", "vocal", 42)
+        other_result = transcribe_role("other", "other", "instrumental", 56)
+        bass_result = transcribe_role("bass", "bass", "baixo", 70)
+
+        update_job(
+            job_id, stage="analysis", percent=85,
+            message="Analisando a bateria como referência rítmica.",
+        )
+        drum_onsets = detect_percussion_onsets(drums_mono)
 
         arrangement = build_piano_arrangement(vocal_result, other_result, bass_result, duration)
         melody = arrangement["melody"]
@@ -153,7 +190,12 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
             "melody_preview": melody[:16],
             "bass_preview": bass[:16],
             "average_simultaneous_notes": arrangement["average_simultaneous_notes"],
-            "method": "Four-stem separation + independent note analysis",
+            "method": "Four-stem separation + neural note detection + evidence correction",
+            "stem_transcription_stats": {
+                "vocals": vocal_result["stats"],
+                "accompaniment": other_result["stats"],
+                "bass": bass_result["stats"],
+            },
             "stem_note_counts": arrangement["source_note_counts"],
             "drum_hits": len(drum_onsets),
             "separation_model": "Demucs htdemucs_ft (4 stems)",
