@@ -1,73 +1,76 @@
 # Piano Studio
 
-Aplicativo local que transforma músicas MP3/WAV em uma interpretação de Grand Piano e exporta MP3, MIDI e MP4 sincronizado.
+Aplicativo local que converte músicas MP3/WAV em uma interpretação de Grand Piano e exporta MIDI, MP3 e MP4 sincronizado.
 
-## V0.5.3
+## V0.5.4 — Engine própria
 
-A V0.5 mudou a ordem do processamento: a mixagem é separada primeiro e as notas são identificadas depois, em cada faixa. A V0.5.3 troca o wrapper genérico pelo uso direto do Demucs e melhora a compatibilidade com CPUs antigas.
+A conversão não depende mais de modelos neurais pré-treinados. O Piano Studio analisa a mixagem original com uma engine própria de processamento digital de sinais (DSP).
 
-- Separa voz, bateria, baixo e acompanhamento.
-- Usa a faixa vocal como fonte de melodia; a voz original não entra no piano final.
-- Identifica as notas do acompanhamento para construir acordes e linhas adicionais.
-- Analisa o baixo em separado para preservar as notas graves.
-- Usa a bateria como referência rítmica, sem transformar batidas em notas de piano.
-- Detecta notas por modelo neural e aplica uma etapa de correção baseada nas evidências do próprio áudio: pode descartar notas duvidosas, corrigir início/fim e recuperar notas omitidas.
-- Consolida as notas das fontes em uma única execução polifônica de Grand Piano.
-- Mantém o modelo de quatro fontes `htdemucs_ft`, com uma passagem e sobreposição padrão de 25%.
-- Combina notas de fontes diferentes quando elas representam o mesmo evento, preservando repetições reais detectadas dentro da mesma faixa.
-- Notas recuperadas pelo corretor usam uma dinâmica de referência da própria faixa quando não existe uma nota original equivalente; não herdam a intensidade de outro pitch por proximidade de tempo.
-- Refaz o visualizador do MP4 com barras alinhadas às teclas reais, teclado completo de 88 teclas, 30 fps e uma paleta azul discreta sem rótulos repetidos sobre cada nota.
-- Mantém as saídas MP3, MIDI e MP4 vertical 9:16 ou horizontal 16:9.
-- Confere MIDI, presença de áudio audível, duração, codecs, sincronização, 48 kHz estéreo, resolução e 30 fps antes de liberar os downloads. Arquivos reprovados não são marcados como concluídos.
+- Calcula o espectrograma por FFT em blocos.
+- Separa componentes harmônicos e transientes com HPSS e filtros de mediana.
+- Calcula saliência de notas a partir da fundamental e de seus harmônicos.
+- Rastreia melodia, notas de acompanhamento, acordes e baixo simultaneamente.
+- Detecta ataques/transientes rítmicos sem convertê-los automaticamente em notas de piano.
+- Converte os eventos detectados em uma única execução MIDI de Grand Piano.
+- Renderiza MP3 e MP4 vertical 9:16 ou horizontal 16:9.
+- Confere MIDI, codecs, níveis de áudio, duração, sincronização, resolução e taxa de quadros antes de liberar os arquivos.
+- Processa em blocos e atualiza o progresso durante o espectrograma, HPSS, saliência e rastreamento de notas.
 
-### Correções da V0.5.3
+### O que foi removido
 
-- Remove `audio-separator[cpu]` e usa diretamente a API do Demucs. O Piano Studio só precisava da separação Demucs em quatro faixas, não das outras arquiteturas que o pacote genérico instala.
-- Evita baixar a cadeia de ferramentas ONNX que não é usada por este pipeline.
-- Mantém o modelo `htdemucs_ft` e usa uma passagem de deslocamento com sobreposição padrão de 25%, evitando multiplicar o tempo de CPU com seis passagens.
-- Detecta CPUs sem recursos vetoriais modernos e desativa oneDNN para usar os kernels nativos do PyTorch. Se outro CPU ainda apresentar erro de criação de primitive, o separador tenta novamente uma vez sem oneDNN.
-- Faz o download dos pesos do Demucs e do Dettato no CMD, antes de abrir a interface. Um teste sintético curto verifica que as quatro faixas podem ser geradas.
-- Salva o traceback completo de cada conversão em `data/jobs/<id>/pipeline-error.log`; em caso de falha, a interface oferece um link para esse diagnóstico.
-- O script de preparação adiciona explicitamente a raiz do projeto a `sys.path`, então consegue importar `piano_engine` mesmo quando iniciado como `python scripts\\prepare_models.py`.
-- Um teste executa o bootstrap a partir de uma pasta de trabalho externa para impedir que o erro `No module named 'piano_engine'` volte.
-- O inicializador verifica dependências, imports e testes antes de iniciar o aplicativo.
+- Demucs e o modelo `htdemucs_ft`.
+- Dettato e seus modelos de detecção/correção.
+- PyTorch, torchaudio, Audio Separator e componentes ONNX.
+- O download inicial de pesos neurais e a rotina de teste de modelos.
 
-Ao atualizar uma instalação anterior, extraia os arquivos novos sobre a pasta do projeto e execute o BAT atualizado. O ambiente `.venv` existente é reaproveitado; o instalador remove o Audio Separator e os componentes ONNX antigos, instala Demucs diretamente e prepara os modelos pelo CMD.
- 
-### Modelos e processamento local
+O inicializador remove essas dependências e os caches antigos `.tools/demucs`, `.tools/huggingface` e `.tools/audio-separator-models` para recuperar espaço no ambiente da instalação anterior.
 
-A separação usa a API do pacote `demucs` 4.1.0 diretamente com o modelo `htdemucs_ft`, que gera quatro faixas independentes. A API oficial recebe um callback por bloco de processamento e esse progresso é refletido na interface.
+### Como a engine funciona
 
-A detecção usa o transcritor neural Dettato 2.0.1, incluindo os dois estágios necessários para detectar e corrigir eventos de notas. O agrupador que tenta adivinhar o instrumento de origem não é usado: o objetivo é reunir todas as notas musicais em um único piano, não rotular guitarra, teclado ou outros instrumentos.
+O áudio original é decodificado para mono em 11.025 Hz para a etapa de análise. Um espectrograma de 4.096 amostras com avanço de 256 amostras descreve a energia ao longo do tempo. A etapa HPSS usa persistência temporal para destacar harmônicos e filtros ao longo da frequência para reduzir transientes. A seguir, a engine compara a energia das fundamentais e dos harmônicos esperados de cada nota MIDI, seleciona candidatos polifônicos e transforma sequências estáveis em eventos com início, duração e velocity.
 
-O processamento roda localmente por CPU e não exige API paga. Na primeira execução, o inicializador baixa os pesos do Demucs para `.tools/demucs` e os modelos de Dettato para `.tools/huggingface`. Depois, esses arquivos são reutilizados. PyTorch e os pesos neurais continuam sendo componentes grandes e necessários; o wrapper genérico e a cadeia ONNX de arquiteturas não utilizadas foram removidos. O modelo `htdemucs_ft` é mais pesado que o `htdemucs` base; foi mantido para priorizar a separação em vez de reduzir ao máximo o tamanho do download.
+A análise é nossa e roda localmente com NumPy e SciPy. Não usa API paga nem baixa arquivos de modelos. As bibliotecas básicas, FFmpeg, FluidSynth e o SoundFont continuam sendo dependências de execução.
 
-### Instalação no Windows
+### Limitação técnica importante
+
+A engine atual analisa a mixagem inteira. Ela **não separa voz, baixo, bateria e instrumentos em stems isolados**. HPSS separa características harmônicas e percussivas, não fontes individuais. Quando voz, guitarra, sintetizador e outros instrumentos tocam notas sobrepostas, suas frequências podem se misturar e causar notas ausentes ou adicionais. A meta desta etapa é gerar uma interpretação de piano útil sem exigir modelos pesados; não é prometer separação perfeita ou transcrição nota a nota em qualquer música.
+
+## Instalação no Windows
 
 1. Extraia o ZIP do repositório.
 2. Execute `INICIAR-PIANO-STUDIO.bat`.
-3. O inicializador prepara Python 3.12, dependências, FFmpeg, FluidSynth, SoundFont e os modelos de separação/detecção. O primeiro teste de quatro faixas roda no CMD antes de abrir a interface.
-4. Abra `http://127.0.0.1:8765`.
+3. O inicializador prepara Python 3.12 e somente as bibliotecas usadas pela engine própria.
+4. FFmpeg, FluidSynth e o SoundFont são verificados/preparados pelo inicializador.
+5. Abra `http://127.0.0.1:8765`.
 
-Os arquivos enviados e as quatro faixas separadas ficam em `data/jobs`. Os modelos e dependências ficam em `.tools`. Nenhuma música enviada pelo usuário é incorporada ao repositório. O áudio de teste do inicializador é sintético, temporário e removido ao final.
+A primeira instalação ainda baixa componentes básicos de áudio, mas não baixa modelos de IA nem pesos de centenas de megabytes. Em atualizações de instalações anteriores, o BAT desinstala os pacotes neurais antigos e remove seus caches.
 
-### Testes
+Os arquivos enviados e os resultados ficam em `data/jobs`. Nenhuma música do usuário é adicionada ao repositório.
 
-Execute no terminal do projeto:
+## Dependências Python
+
+O conjunto de runtime foi reduzido para:
+
+- FastAPI e Uvicorn para a interface local.
+- NumPy e SciPy para análise espectral.
+- Pillow para renderização do visualizador.
+- Mido para gerar MIDI.
+
+Não há PyTorch, Demucs, Dettato, torchaudio, Audio Separator ou ONNX no fluxo de execução.
+
+## Testes
+
+Execute:
 
 ```bat
 .venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Os testes offline cobrem perfis de detecção, fusão de notas entre faixas, correção de tempo, integração Demucs simulada, fallback de CPU antiga, estrutura MIDI e verificações de exportação. O GitHub Actions executa essa suíte em cada push. Esses testes sintéticos não substituem a avaliação auditiva com músicas reais.
-
-### Limitações
-
-Separação de fontes e reconhecimento de notas são estimativas. Vazamento entre faixas, notas omitidas, notas adicionais, oitavas incorretas e pequenas diferenças de tempo ainda podem ocorrer, especialmente em gravações comprimidas ou com instrumentos sobrepostos. A validação automática detecta falhas estruturais de arquivo e sincronização, mas não consegue julgar sozinha se cada nota soa musicalmente correta. Não há promessa de transcrição perfeita.
+Os testes sintéticos verificam detecção polifônica de acordes e baixo simultâneos, geração MIDI, validação de áudio/vídeo e importação do aplicativo sem módulos neurais. Eles verificam a estrutura e os casos controlados; a precisão musical ainda precisa ser avaliada com músicas reais de estilos e mixagens diferentes.
 
 ## Próximas versões
 
 - **V0.6:** reorganização da interface em etapas, animações discretas e escolha de saída MP3/MP4/MIDI/WAV.
-- **V0.7:** auditoria completa dos sistemas, testes com diferentes estilos e priorização das correções restantes.
+- **V0.7:** auditoria dos sistemas, avaliação com diferentes estilos e priorização das correções restantes.
 
-Versão atual: `0.5.3`.
+Versão atual: `0.5.4`.
