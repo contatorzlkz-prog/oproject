@@ -28,6 +28,7 @@
 - [x] Detecção da bateria como referência rítmica, sem torná-la notas de piano.
 - [x] Conferência de MIDI, MP3, MP4, duração, codecs, sincronização e proporção.
 - [x] Bloqueio de arquivos parciais ou reprovados na conferência.
+- [x] Visualizador MP4 revisado: barras alinhadas às teclas, 88 teclas, 30 fps e menos poluição visual.
 - [ ] Validar a qualidade musical e o tempo de processamento em diferentes músicas no Windows.
 
 ## V0.6 — Interface e fluxo
