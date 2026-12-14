@@ -1,16 +1,16 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Piano Studio V0.5.2 - Inicializador
+title Piano Studio V0.5.3 - Inicializador
 
 echo.
-echo  PIANO STUDIO ^| V0.5.2
-echo  Corrigindo dependencias, validando e preparando o audio...
+echo  PIANO STUDIO ^| V0.5.3
+echo  Preparando o motor local, verificando CPU e modelos...
 echo.
 
 call :find_python
 if not defined PYTHON_COMMAND (
-    echo [1/6] Python 3.12 nao encontrado. Tentando instalar automaticamente...
+    echo [1/7] Python 3.12 nao encontrado. Tentando instalar automaticamente...
     where winget >nul 2>nul
     if errorlevel 1 (
         echo [ERRO] Python 3.12 nao encontrado e winget indisponivel.
@@ -29,42 +29,45 @@ if not defined PYTHON_COMMAND (
     echo [ERRO] Python 3.12 nao foi localizado depois da instalacao.
     goto :fail
 )
-echo [1/6] Python 3.12 confirmado.
+echo [1/7] Python 3.12 confirmado.
 
 if exist ".venv\Scripts\python.exe" (
     ".venv\Scripts\python.exe" -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3,12) else 1)" >nul 2>&1
     if errorlevel 1 (
-        echo [2/6] Recriando ambiente virtual incompativel...
+        echo [2/7] Recriando ambiente virtual incompativel...
         rmdir /s /q ".venv"
     )
 )
 if not exist ".venv\Scripts\python.exe" (
-    echo [2/6] Criando ambiente virtual...
+    echo [2/7] Criando ambiente virtual...
     %PYTHON_COMMAND% -m venv .venv
     if errorlevel 1 goto :fail
 ) else (
-    echo [2/6] Ambiente virtual existente.
+    echo [2/7] Ambiente virtual existente.
 )
 
-echo [3/6] Corrigindo e instalando dependencias compativeis...
+echo [3/7] Instalando apenas o motor e as dependencias usadas...
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check --upgrade pip
 if errorlevel 1 goto :dependency_fail
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 goto :dependency_fail
 
-echo [3/6] Conferindo dependencias instaladas...
+echo [3/7] Removendo pacotes antigos exclusivos do Audio Separator...
+".venv\Scripts\python.exe" -m pip uninstall -y audio-separator onnx-weekly onnx2torch-py313 onnxruntime onnxruntime-gpu onnxruntime-directml >nul 2>&1
+
+echo [3/7] Conferindo integridade das dependencias...
 ".venv\Scripts\python.exe" -m pip check
 if errorlevel 1 goto :dependency_fail
-".venv\Scripts\python.exe" -c "import audioread, numpy, scipy, PIL, fastapi, mido; from audio_separator.separator import Separator; from dettato.transcriber import Transcriber; from dettato.evidence import EvidenceRepairer; from app import app; print('NumPy', numpy.__version__, '| SciPy', scipy.__version__); print('audioread e demais dependencias importados; separador, detector e engine carregados')"
+".venv\Scripts\python.exe" -c "import numpy, scipy, torch, torchaudio, demucs.api, PIL, fastapi, mido; from dettato.transcriber import Transcriber; from dettato.evidence import EvidenceRepairer; from app import app; print('NumPy', numpy.__version__, '| PyTorch', torch.__version__); print('Demucs direto, Dettato e engine carregados')"
 if errorlevel 1 goto :dependency_fail
 
-echo [3/6] Executando verificacao interna...
-".venv\Scripts\python.exe" -m compileall -q app.py piano_engine tests
+echo [3/7] Executando verificacao interna...
+".venv\Scripts\python.exe" -m compileall -q app.py piano_engine scripts tests
 if errorlevel 1 goto :test_fail
 ".venv\Scripts\python.exe" -m unittest discover -s tests -v
 if errorlevel 1 goto :test_fail
 
-echo [4/6] Verificando FFmpeg...
+echo [4/7] Verificando FFmpeg...
 where ffmpeg >nul 2>nul
 if errorlevel 1 (
     where winget >nul 2>nul
@@ -85,11 +88,15 @@ if errorlevel 1 goto :fail
 ffprobe -version >nul 2>nul
 if errorlevel 1 goto :fail
 
-echo [5/6] Preparando FluidSynth e Grand Piano...
+echo [5/7] Preparando FluidSynth e Grand Piano...
 powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\setup_audio.ps1"
 if errorlevel 1 goto :fail
 
-echo [6/6] Iniciando Piano Studio V0.5.2...
+echo [6/7] Baixando e testando os modelos pelo CMD...
+".venv\Scripts\python.exe" "scripts\prepare_models.py"
+if errorlevel 1 goto :model_fail
+
+echo [7/7] Iniciando Piano Studio V0.5.3...
 echo Endereco local: http://127.0.0.1:8765
 echo Feche esta janela para encerrar o aplicativo.
 echo.
@@ -121,7 +128,7 @@ exit /b 0
 :dependency_fail
 echo.
 echo [ERRO] As dependencias nao foram instaladas corretamente.
-echo A instalacao foi interrompida antes de abrir o aplicativo.
+echo O aplicativo nao sera iniciado.
 echo Confira a mensagem do pip acima. O ambiente .venv foi preservado.
 goto :fail
 
@@ -129,6 +136,13 @@ goto :fail
 echo.
 echo [ERRO] A verificacao interna encontrou um problema.
 echo O Piano Studio nao sera iniciado com os testes reprovados.
+goto :fail
+
+:model_fail
+echo.
+echo [ERRO] A preparacao/teste dos modelos falhou.
+echo O aplicativo nao sera iniciado com um motor de audio nao validado.
+echo Verifique .tools\models-preflight-error.log
 goto :fail
 
 :fail
