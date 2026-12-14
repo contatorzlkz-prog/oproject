@@ -161,6 +161,26 @@ def _build_pitch_salience(
     return scores, fundamentals, notes
 
 
+def _stabilize_pitch_evidence(
+    scores: np.ndarray,
+    fundamentals: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Suppress one-frame spectral spikes before pitch selection.
+
+    A three-frame median is intentionally used instead of a moving average:
+    it preserves note attacks and releases while rejecting isolated peaks that
+    otherwise appear as short, unrelated pitches.
+    """
+    if scores.ndim != 2 or fundamentals.shape != scores.shape:
+        raise ValueError("As matrizes de evidência de notas são incompatíveis.")
+    if scores.shape[0] < 3:
+        return scores, fundamentals
+    return (
+        median_filter(scores, size=(1, 3), mode="nearest"),
+        median_filter(fundamentals, size=(1, 3), mode="nearest"),
+    )
+
+
 def _select_frame_notes(
     scores: np.ndarray,
     fundamentals: np.ndarray,
@@ -170,6 +190,7 @@ def _select_frame_notes(
     maximum: int,
     relative_floor: float,
     previous_notes: set[int] | None = None,
+    recent_note_counts: dict[int, int] | None = None,
 ) -> tuple[set[int], dict[int, float]]:
     start = low_note - int(notes[0])
     end = high_note - int(notes[0]) + 1
@@ -191,6 +212,11 @@ def _select_frame_notes(
             previous_index = previous_note - low_note
             if 0 <= previous_index < rank_scores.size:
                 rank_scores[previous_index] *= 1.08
+    if recent_note_counts:
+        for recent_note, age in recent_note_counts.items():
+            recent_index = recent_note - low_note
+            if 0 <= recent_index < rank_scores.size and age >= 2:
+                rank_scores[recent_index] *= 1.07
     order = np.argsort(rank_scores)[::-1]
     maximum_score = float(rank_scores[order[0]])
     chosen: list[int] = []
@@ -199,12 +225,17 @@ def _select_frame_notes(
 
     for index in order:
         score = float(rank_scores[index])
-        if score < maximum_score * relative_floor:
-            break
+        note = low_note + int(index)
+        recent_count = (recent_note_counts or {}).get(note, 0)
+        # Hysteresis: an already established note may remain active at a
+        # slightly lower level than a newly appearing candidate. New notes
+        # still need full onset evidence, avoiding frame-to-frame note swaps.
+        retention = 0.78 if recent_count >= 2 else 1.0
+        if score < maximum_score * relative_floor * retention:
+            continue
         fundamental = float(local_fundamentals[index])
         if fundamental < maximum_fundamental * 0.10:
             continue
-        note = low_note + int(index)
         if any(abs(note - existing) <= 1 for existing in chosen):
             continue
 
@@ -268,6 +299,30 @@ def _fill_short_gaps(active: np.ndarray, maximum_gap: int = 1) -> np.ndarray:
     return result
 
 
+def _fill_supported_gaps(
+    active: np.ndarray,
+    evidence: np.ndarray,
+    maximum_gap: int = 2,
+    minimum_edge_strength: float = 0.56,
+) -> np.ndarray:
+    """Bridge brief dropouts only when both sides have reliable note evidence."""
+    result = active.copy()
+    changes = np.diff(np.r_[0, result.astype(np.int8), 0])
+    starts = np.flatnonzero(changes == 1)
+    ends = np.flatnonzero(changes == -1)
+    for left, right in zip(ends[:-1], starts[1:]):
+        gap = right - left
+        if (
+            0 < gap <= maximum_gap
+            and left > 0
+            and right < len(result)
+            and evidence[left - 1] >= minimum_edge_strength
+            and evidence[right] >= minimum_edge_strength
+        ):
+            result[left:right] = True
+    return result
+
+
 def _frames_to_events(
     frames: list[set[int]],
     strengths: list[dict[int, float]],
@@ -276,6 +331,7 @@ def _frames_to_events(
     onset_correction: float,
     release_correction: float,
     velocity_base: int,
+    short_note_confidence: float = 0.58,
 ) -> list[dict]:
     if not frames:
         return []
@@ -285,8 +341,18 @@ def _frames_to_events(
 
     for note in all_notes:
         active = np.fromiter((note in frame for frame in frames), dtype=np.uint8, count=len(frames))
+        evidence = np.fromiter(
+            (frame_strengths.get(note, 0.0) for frame_strengths in strengths),
+            dtype=np.float32,
+            count=len(strengths),
+        )
         active = median_filter(active, size=3, mode="nearest").astype(bool)
-        active = _fill_short_gaps(active, maximum_gap=1)
+        active = _fill_supported_gaps(
+            active,
+            evidence,
+            maximum_gap=2,
+            minimum_edge_strength=0.56,
+        )
         changes = np.diff(np.r_[0, active.astype(np.int8), 0])
         starts = np.flatnonzero(changes == 1)
         ends = np.flatnonzero(changes == -1)
@@ -302,6 +368,12 @@ def _frames_to_events(
                 if note in frame_strengths
             ]
             strength = float(np.mean(event_strengths)) if event_strengths else 0.5
+            # Very short events need stronger evidence than sustained notes.
+            # Strong attacks are retained, so this does not impose a blanket
+            # minimum duration on fast legitimate notes.
+            event_frames = end_frame - start_frame
+            if event_frames <= 5 and strength < short_note_confidence:
+                continue
             velocity = int(np.clip(velocity_base + strength * 30, 64, 112))
             events.append({
                 "midi": note,
@@ -380,6 +452,7 @@ def analyze_audio(
     scores, fundamentals, notes = _build_pitch_salience(
         harmonic, sample_rate, fft_size, progress
     )
+    scores, fundamentals = _stabilize_pitch_evidence(scores, fundamentals)
     low_energy = np.mean(harmonic[:90, :] ** 2, axis=0) if harmonic.size else np.array([])
     del harmonic
 
@@ -390,11 +463,22 @@ def analyze_audio(
     bass_strengths: list[dict[int, float]] = []
     previous_melody: set[int] = set()
     previous_bass: set[int] = set()
+    melody_history: list[set[int]] = []
+    bass_history: list[set[int]] = []
     last_percent = -1
     melody_config = settings["melody"]
     bass_config = settings["bass"]
 
     for frame_index in range(frame_count):
+        melody_recent_counts: dict[int, int] = {}
+        bass_recent_counts: dict[int, int] = {}
+        for history_frame in melody_history:
+            for note in history_frame:
+                melody_recent_counts[note] = melody_recent_counts.get(note, 0) + 1
+        for history_frame in bass_history:
+            for note in history_frame:
+                bass_recent_counts[note] = bass_recent_counts.get(note, 0) + 1
+
         if melody_config is not None:
             melody, melody_strength = _select_frame_notes(
                 scores[frame_index], fundamentals[frame_index], notes,
@@ -403,6 +487,7 @@ def analyze_audio(
                 maximum=melody_config[2],
                 relative_floor=melody_config[3],
                 previous_notes=previous_melody,
+                recent_note_counts=melody_recent_counts,
             )
         else:
             melody, melody_strength = set(), {}
@@ -415,6 +500,7 @@ def analyze_audio(
                 maximum=bass_config[2],
                 relative_floor=bass_config[3],
                 previous_notes=previous_bass,
+                recent_note_counts=bass_recent_counts,
             )
         else:
             bass, bass_strength = set(), {}
@@ -438,6 +524,12 @@ def analyze_audio(
 
         previous_melody = set(melody)
         previous_bass = set(bass)
+        melody_history.append(set(melody))
+        bass_history.append(set(bass))
+        if len(melody_history) > 3:
+            melody_history.pop(0)
+        if len(bass_history) > 3:
+            bass_history.pop(0)
         melody_frames.append(melody)
         bass_frames.append(bass)
         melody_strengths.append(melody_strength)
@@ -465,6 +557,7 @@ def analyze_audio(
         onset_correction=0.035,
         release_correction=0.025,
         velocity_base=70,
+        short_note_confidence=0.64,
     ) if bass_config is not None else []
 
     impacts: list[float] = []
