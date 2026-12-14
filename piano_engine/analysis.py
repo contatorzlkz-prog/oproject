@@ -10,6 +10,8 @@ from scipy.ndimage import median_filter
 
 ProgressCallback = Callable[[str, int], None]
 NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+# Equal-tempered intervals of the first sixteen integer harmonics.
+HARMONIC_INTERVALS = (12, 19, 24, 28, 31, 34, 36, 38, 40, 42, 43, 44, 46, 47, 48)
 
 
 def midi_name(number: int) -> str:
@@ -180,7 +182,7 @@ def _select_frame_notes(
     # Rank candidates by harmonic fit while preferring a real fundamental over
     # an overtone that only looks strong after spectral whitening.
     rank_scores = local_scores * np.power(
-        np.maximum(local_fundamentals / maximum_fundamental, 1e-5), 0.30
+        np.maximum(local_fundamentals / maximum_fundamental, 1e-5), 0.48
     )
     # A small continuity bonus stabilizes sustained chord tones when their
     # spectral ranking fluctuates slightly between adjacent analysis frames.
@@ -193,14 +195,14 @@ def _select_frame_notes(
     maximum_score = float(rank_scores[order[0]])
     chosen: list[int] = []
     strengths: dict[int, float] = {}
-    harmonic_intervals = (12, 19, 24, 28)
+    harmonic_intervals = HARMONIC_INTERVALS
 
     for index in order:
         score = float(rank_scores[index])
         if score < maximum_score * relative_floor:
             break
         fundamental = float(local_fundamentals[index])
-        if fundamental < maximum_fundamental * 0.06:
+        if fundamental < maximum_fundamental * 0.10:
             continue
         note = low_note + int(index)
         if any(abs(note - existing) <= 1 for existing in chosen):
@@ -210,10 +212,7 @@ def _select_frame_notes(
         for existing in chosen:
             difference = note - existing
             parent_strength = float(local_fundamentals[existing - low_note])
-            if difference in harmonic_intervals and fundamental < parent_strength * 0.82:
-                explained = True
-                break
-            if -difference in harmonic_intervals and fundamental < parent_strength * 0.55:
+            if difference in harmonic_intervals and fundamental <= parent_strength * 1.55:
                 explained = True
                 break
         if explained:
@@ -221,8 +220,39 @@ def _select_frame_notes(
 
         chosen.append(note)
         strengths[note] = float(np.clip(score / (maximum_score + 1e-9), 0.0, 1.0))
-        if len(chosen) >= maximum:
+        # Keep a wider candidate pool until lower fundamentals have had a
+        # chance to explain their upper partials. Trimming first would often
+        # discard a quiet vocal root and retain only its loud formants.
+        if len(chosen) >= maximum + 8:
             break
+
+    # A second pass makes harmonic rejection independent of candidate ranking.
+    # This matters when a vocal's second or third partial is louder than F0.
+    explained_notes: set[int] = set()
+    for upper_note in chosen:
+        upper_fundamental = float(local_fundamentals[upper_note - low_note])
+        for lower_note in chosen:
+            if lower_note >= upper_note:
+                continue
+            if upper_note - lower_note not in HARMONIC_INTERVALS:
+                continue
+            lower_fundamental = float(local_fundamentals[lower_note - low_note])
+            if upper_fundamental <= lower_fundamental * 1.55:
+                explained_notes.add(upper_note)
+                break
+
+    for note in explained_notes:
+        chosen.remove(note)
+        strengths.pop(note, None)
+
+    if len(chosen) > maximum:
+        retained = set(sorted(
+            chosen,
+            key=lambda note: float(rank_scores[note - low_note]),
+            reverse=True,
+        )[:maximum])
+        chosen = [note for note in chosen if note in retained]
+        strengths = {note: strengths[note] for note in chosen}
 
     return set(chosen), strengths
 
@@ -300,8 +330,8 @@ def analyze_audio(
         "full": {
             # Cover the lower accompaniment register instead of leaving a
             # C3-B3 gap, while retaining separate bass and upper-voice limits.
-            "melody": (55, 88, 5, 0.34),
-            "bass": (28, 54, 2, 0.36),
+            "melody": (55, 88, 4, 0.40),
+            "bass": (28, 54, 2, 0.40),
             "melody_duration": 0.075,
             "bass_duration": 0.09,
         },
