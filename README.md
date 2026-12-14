@@ -2,6 +2,10 @@
 
 Aplicativo local que converte músicas MP3/WAV em uma interpretação de Grand Piano e exporta MIDI, MP3 e MP4 sincronizado.
 
+## V0.5.7 — Redução de notas falsas por harmônicos
+
+A análise agora verifica um conjunto maior de intervalos harmônicos e considera a fundamental antes de limitar a polifonia. Isso reduz casos em que parciais fortes de uma voz são interpretadas como várias notas independentes. A engine continua analisando a mixagem completa: não é um separador de voz e não consegue distinguir perfeitamente uma nota real de um harmônico coincidente.
+
 ## V0.5.6 — Prévia MP3 e exportação MP4 em duas etapas
 
 A conversão não depende mais de modelos neurais pré-treinados. O Piano Studio analisa a mixagem original com uma engine própria de processamento digital de sinais (DSP).
@@ -80,4 +84,4 @@ Os testes sintéticos verificam detecção polifônica de acordes e baixo simult
 - **V0.6:** reorganização da interface em etapas, animações discretas e escolha de saída MP3/MP4/MIDI/WAV.
 - **V0.7:** auditoria dos sistemas, avaliação com diferentes estilos e priorização das correções restantes.
 
-Versão atual: `0.5.6`.
+Versão atual: `0.5.7`.
