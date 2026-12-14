@@ -8,11 +8,11 @@ import app
 
 
 class ApplicationIntegrationTests(unittest.TestCase):
-    def test_app_imports_and_reports_v056(self) -> None:
-        self.assertEqual(app.VERSION, "0.5.6")
+    def test_app_imports_and_reports_v057(self) -> None:
+        self.assertEqual(app.VERSION, "0.5.7")
         self.assertEqual(
             app.ENGINE_NAME,
-            "Native DSP / HPSS + Polyphonic Temporal Tracking",
+            "Native DSP / HPSS + Harmonic-aware Polyphonic Tracking",
         )
         self.assertIsNotNone(app.app)
 
