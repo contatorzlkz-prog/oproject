@@ -8,7 +8,7 @@ from pathlib import Path
 import mido
 import numpy as np
 
-from piano_engine.analysis import analyze_audio
+from piano_engine.analysis import analyze_audio, detect_percussion_onsets
 from piano_engine.midi import write_piano_midi
 
 
@@ -69,6 +69,7 @@ class PianoEngineTests(unittest.TestCase):
             ]
             self.assertGreater(len(overlaps), 0)
             self.assertGreaterEqual(result["average_simultaneous_notes"], 2.0)
+            self.assertIn("native mixed-audio", result["method"])
             self.assertIn(("hpss", 100), reports)
             self.assertIn(("tracking", 100), reports)
 
@@ -89,6 +90,18 @@ class PianoEngineTests(unittest.TestCase):
             detected = {event["midi"] for event in result["bass"]}
             self.assertTrue({45, 48}.intersection(detected))
             self.assertEqual(result["melody"], [])
+
+    def test_rhythm_analysis_reports_completion_without_a_model(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            audio_path = Path(directory) / "mixed-audio.wav"
+            self.make_test_audio(audio_path)
+            reports: list[tuple[str, int]] = []
+            onsets = detect_percussion_onsets(
+                audio_path,
+                progress=lambda stage, value: reports.append((stage, value)),
+            )
+            self.assertIsInstance(onsets, list)
+            self.assertIn(("percussion", 100), reports)
 
     def test_midi_places_all_notes_on_one_instrument_channel(self) -> None:
         melody = [
