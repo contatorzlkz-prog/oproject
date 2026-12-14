@@ -46,8 +46,17 @@ function formatBytes(bytes) {
   return (bytes / (1024 * 1024)).toFixed(1) + " MB";
 }
 
-function showError(message) {
-  errorBox.textContent = message;
+function showError(message, logUrl = null) {
+  errorBox.replaceChildren(document.createTextNode(message));
+  if (logUrl) {
+    errorBox.appendChild(document.createElement("br"));
+    const link = document.createElement("a");
+    link.href = logUrl;
+    link.textContent = "Abrir diagnóstico completo";
+    link.target = "_blank";
+    link.rel = "noopener";
+    errorBox.appendChild(link);
+  }
   errorBox.classList.remove("hidden");
 }
 
@@ -183,7 +192,10 @@ function applyProgress(job) {
   }
 
   if (job.status === "error") {
-    showError(job.message || "Não foi possível concluir a conversão.");
+    showError(
+      job.message || "Não foi possível concluir a conversão.",
+      job.error_log_url || null
+    );
     if (job.audio_url || job.download_url) {
       setResultLinks(job);
       resultBox.classList.remove("hidden");
