@@ -141,7 +141,22 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
                 "Tente um áudio mais limpo ou com instrumentos mais definidos."
             )
 
-        rhythmic_impacts = detect_percussion_onsets(mono_path)
+        update_job(
+            job_id, stage="analysis", percent=85,
+            message="Localizando transientes rítmicos na mixagem.",
+        )
+
+        def report_rhythm(stage: str, value: int) -> None:
+            update_job(
+                job_id,
+                stage="analysis",
+                percent=85 + int(max(0, min(100, value)) * 0.01),
+                message="Analisando os ataques rítmicos.",
+            )
+
+        rhythmic_impacts = detect_percussion_onsets(
+            mono_path, progress=report_rhythm
+        )
         note_count = len(melody) + len(bass)
         update_job(
             job_id, stage="midi", percent=86,
