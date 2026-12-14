@@ -144,7 +144,7 @@ h1 { font-size: clamp(25px, 2.5vw, 34px); letter-spacing: -1.3px; font-weight: 6
 .step.error .step-status::after { content: "ERRO"; color: #e39b9b; }
 .result-box { border-top: 1px solid #394653; margin-top: 10px; padding-top: 12px; }
 .result-title { font-size: 10px; font-weight: 700; color: #bde3a3; }
-.result-stats { font-size: 9px; line-height: 1.7; color: #99a6b4; margin: 6px 0 10px; }
+.result-stats { font-size: 9px; line-height: 1.7; color: #99a6b4; margin: 6px 0 10px; white-space: pre-line; }
 .download-button { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 5px; background: #263b2b; color: #c4e7ac; text-decoration: none; font-size: 10px; font-weight: 700; }
 .error-box { margin-top: 10px; border: 1px solid #71474a; background: #321f22; color: #f1b7b7; padding: 10px; border-radius: 5px; font-size: 9px; line-height: 1.5; overflow-wrap: anywhere; }
 .page-footer { display: flex; justify-content: space-between; color: #5f6b77; font-size: 8px; margin-top: 19px; padding: 0 2px; }

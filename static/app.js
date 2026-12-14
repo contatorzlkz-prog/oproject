@@ -3,6 +3,7 @@ const dropzone = document.getElementById("dropzone");
 const fileCard = document.getElementById("fileCard");
 const fileName = document.getElementById("fileName");
 const fileMeta = document.getElementById("fileMeta");
+const fileType = document.querySelector(".file-type");
 const removeFile = document.getElementById("removeFile");
 const analyzeButton = document.getElementById("analyzeButton");
 const progressPercent = document.getElementById("progressPercent");
@@ -21,6 +22,7 @@ let selectedFile = null;
 let selectedFormat = "9:16";
 let activeJob = null;
 let pollTimer = null;
+let lastRenderedProgress = "";
 
 const formatButtons = Array.from(document.querySelectorAll(".format-option"));
 formatButtons.forEach((button) => {
@@ -54,6 +56,7 @@ function chooseFile(file) {
   }
   selectedFile = file;
   fileName.textContent = file.name;
+  fileType.textContent = extension.toUpperCase();
   fileMeta.textContent = formatBytes(file.size) + " · pronto para analisar";
   fileCard.classList.remove("hidden");
   dropzone.classList.add("hidden");
@@ -68,6 +71,7 @@ function clearFile() {
   fileCard.classList.add("hidden");
   dropzone.classList.remove("hidden");
   analyzeButton.disabled = true;
+  analyzeButton.querySelector("span:first-child").textContent = "Analisar música";
   resetProgress();
 }
 
@@ -82,6 +86,9 @@ function clearMessages() {
 }
 
 function resetProgress() {
+  clearTimeout(pollTimer);
+  pollTimer = null;
+  lastRenderedProgress = "";
   clearMessages();
   progressPercent.textContent = "0%";
   progressBar.style.width = "0%";
@@ -123,8 +130,12 @@ function applyProgress(job) {
   const percent = Math.max(0, Math.min(100, Number(job.percent || 0)));
   progressPercent.textContent = percent + "%";
   progressBar.style.width = percent + "%";
-  progressMessage.textContent = job.message || stageLabels[job.stage] || "Processando...";
-  progressTitle.textContent = job.status === "completed" ? "Análise concluída" : "Análise em andamento";
+  const signature = [job.status, job.stage, percent, job.message].join("|");
+  if (signature !== lastRenderedProgress) {
+    lastRenderedProgress = signature;
+    progressMessage.textContent = job.message || stageLabels[job.stage] || "Processando...";
+    progressTitle.textContent = job.status === "completed" ? "Análise concluída" : "Análise em andamento";
+  }
 
   const activeIndex = stageOrder.indexOf(job.stage);
   steps.forEach((step) => {
@@ -143,10 +154,15 @@ function applyProgress(job) {
 
   if (job.status === "completed" && job.result) {
     const result = job.result;
+    const noteNames = (items) => Array.isArray(items) && items.length
+      ? items.slice(0, 8).map((item) => item.note).join(", ")
+      : "nenhuma nota detectada";
     resultStats.textContent =
-      result.format_label + " · " + result.duration + " s · " +
+      result.format_label + " · " + result.duration + " s\n" +
       result.melody_notes + " notas de melodia · " + result.bass_notes +
-      " notas de baixo · " + result.low_impacts + " impactos graves estimados.";
+      " notas de baixo · " + result.low_impacts + " impactos graves estimados\n" +
+      "Melodia: " + noteNames(result.melody_preview) + "\n" +
+      "Baixo: " + noteNames(result.bass_preview);
     downloadMidi.href = job.download_url;
     resultBox.classList.remove("hidden");
     progressTitle.textContent = "MIDI pronto";
@@ -166,12 +182,14 @@ async function pollJob(jobId) {
     if (!response.ok) throw new Error(job.detail || "Falha ao consultar o progresso.");
     applyProgress(job);
     if (job.status === "completed" || job.status === "error") {
-      clearInterval(pollTimer);
+      clearTimeout(pollTimer);
       pollTimer = null;
       activeJob = null;
+    } else {
+      pollTimer = setTimeout(() => pollJob(jobId), 1200);
     }
   } catch (error) {
-    clearInterval(pollTimer);
+    clearTimeout(pollTimer);
     pollTimer = null;
     activeJob = null;
     showError(error.message);
@@ -199,7 +217,6 @@ analyzeButton.addEventListener("click", async () => {
     activeJob = job.id;
     applyProgress(job);
     analyzeButton.querySelector("span:first-child").textContent = "Analisando...";
-    pollTimer = setInterval(() => pollJob(job.id), 450);
     pollJob(job.id);
   } catch (error) {
     showError(error.message);

@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Piano Studio V0.1 - Inicializador
+title Piano Studio V0.2 - Inicializador
 
 echo.
-echo  PIANO STUDIO ^| V0.1
+echo  PIANO STUDIO ^| V0.2
 echo  Preparando o ambiente compativel...
 echo.
 
@@ -112,7 +112,7 @@ if errorlevel 1 (
 
 echo FFmpeg pronto.
 echo.
-echo [5/5] Iniciando Piano Studio V0.1...
+echo [5/5] Iniciando Piano Studio V0.2...
 echo Endereco local: http://127.0.0.1:8765
 echo Para encerrar, feche esta janela.
 echo.

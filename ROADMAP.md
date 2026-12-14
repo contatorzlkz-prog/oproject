@@ -13,12 +13,19 @@
 - [x] Exportar MIDI de rascunho em duas faixas de piano.
 - [ ] Validar a qualidade com músicas reais de estilos diferentes.
 
-## V0.2 — Melhorar a transcrição
-- Separar melhor melodia, harmônicos e acompanhamento.
-- Usar o contorno vocal como uma das referências da melodia, sem exportar a voz.
-- Distinguir baixo afinado de kick e outros transientes graves.
-- Medir confiança por nota e sinalizar trechos incertos.
-- Incluir editor para mover, apagar, adicionar e alongar notas.
+## V0.2 — Transcrição polifônica experimental
+- [x] Estimar até três notas simultâneas na região melódica.
+- [x] Estimar até duas notas simultâneas na região grave.
+- [x] Usar janelas FFT diferentes para preservar detalhe temporal na melodia e resolução no baixo.
+- [x] Aplicar filtragem heurística para reduzir alguns harmônicos confundidos com notas independentes.
+- [x] Reduzir consultas de progresso e evitar requisições sobrepostas.
+- [x] Adicionar favicon e resumo das notas detectadas.
+- [x] Criar testes sintéticos para acordes, baixo e geração MIDI.
+- [ ] Usar o contorno vocal como uma referência de melodia mais robusta, sem exportar a voz.
+- [ ] Distinguir baixo afinado de kick e outros transientes com maior precisão.
+- [ ] Medir confiança por nota e sinalizar trechos incertos.
+- [ ] Incluir editor para mover, apagar, adicionar e alongar notas.
+- [ ] Validar a transcrição em músicas reais de diferentes estilos.
 
 ## V0.3 — Piano e reprodução
 - Integrar FluidSynth.

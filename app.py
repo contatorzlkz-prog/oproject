@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from piano_engine.analysis import analyze_audio
@@ -21,7 +21,7 @@ MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".mp3", ".wav"}
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
-app = FastAPI(title="Piano Studio", version="0.1.0")
+app = FastAPI(title="Piano Studio", version="0.2.0")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 JOBS: dict[str, dict[str, Any]] = {}
@@ -38,6 +38,7 @@ def validate_job_id(job_id: str) -> None:
     allowed = set("0123456789abcdef")
     if len(job_id) != 12 or any(character not in allowed for character in job_id):
         raise HTTPException(status_code=404, detail="Trabalho não encontrado.")
+
 
 def get_job_snapshot(job_id: str) -> dict[str, Any] | None:
     with JOBS_LOCK:
@@ -101,6 +102,15 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
         )
         write_piano_midi(midi_path, analysis["melody"], analysis["bass"])
 
+        melody_preview = [
+            {"note": event["note"], "start": event["start"]}
+            for event in analysis["melody"][:12]
+        ]
+        bass_preview = [
+            {"note": event["note"], "start": event["start"]}
+            for event in analysis["bass"][:12]
+        ]
+
         update_job(
             job_id,
             status="completed",
@@ -113,6 +123,8 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
                 "bass_notes": len(analysis["bass"]),
                 "low_impacts": len(analysis["low_impacts"]),
                 "note_count": analysis["note_count"],
+                "melody_preview": melody_preview,
+                "bass_preview": bass_preview,
                 "format": output_format,
                 "format_label": "Vertical 9:16" if output_format == "9:16" else "Horizontal 16:9",
                 "method": analysis["method"],
@@ -134,9 +146,14 @@ def home() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> Response:
+    return Response(status_code=204)
+
+
 @app.get("/api/health")
 def health() -> dict[str, str]:
-    return {"status": "ok", "app": "Piano Studio", "version": "0.1.0"}
+    return {"status": "ok", "app": "Piano Studio", "version": "0.2.0"}
 
 
 @app.post("/api/jobs")
@@ -218,4 +235,4 @@ def download_midi(job_id: str) -> FileResponse:
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("app:app", host="127.0.0.1", port=8765, reload=False)
+    uvicorn.run("app:app", host="127.0.0.1", port=8765, reload=False, access_log=False)

@@ -21,15 +21,16 @@ A interface oferece dois enquadramentos:
 - Vertical 9:16: TikTok, Reels e YouTube Shorts.
 - Horizontal 16:9: YouTube tradicional.
 
-## Estado atual — fundação V0.1
+## Estado atual — V0.2 experimental
 
 Implementado nesta primeira etapa:
 - interface local em navegador;
 - importação de MP3/WAV;
 - seleção de proporção 9:16 ou 16:9;
 - painel de progresso com etapas identificáveis;
-- análise espectral própria usando FFT;
-- estimativa inicial de notas de melodia e baixo;
+- análise espectral em duas janelas, com resolução temporal para a melodia e resolução maior para graves;
+- estimativa de até três notas simultâneas na região melódica e duas na região grave;
+- filtragem heurística de alguns harmônicos para reduzir notas duplicadas;
 - detecção aproximada de impactos graves;
 - geração de um MIDI de rascunho com duas faixas, ambas usando timbre de piano;
 - download do MIDI para revisão.
@@ -42,7 +43,7 @@ Ainda não implementado:
 - renderização final do MP4;
 - pré-visualização do vídeo gerado com o áudio final.
 
-A estimativa inicial é deliberadamente tratada como rascunho: em uma mixagem completa, frequências de voz, bateria e instrumentos podem se sobrepor. O motor não afirma separar essas fontes nesta versão.
+A transcrição polifônica da V0.2 é deliberadamente tratada como rascunho: em uma mixagem completa, frequências de voz, bateria e instrumentos podem se sobrepor. O motor não afirma separar essas fontes nesta versão.
 
 ## Tecnologias
 
@@ -58,7 +59,7 @@ Use o inicializador incluído no repositório:
 
 1. Baixe ou clone o projeto.
 2. Dê dois cliques em `INICIAR-PIANO-STUDIO.bat`.
-3. O script verifica Python 3.10+, cria `.venv`, instala as dependências de `requirements.txt` e verifica o FFmpeg.
+3. O script verifica Python 3.12, cria `.venv`, instala as dependências de `requirements.txt` e verifica o FFmpeg.
 4. Se o FFmpeg estiver ausente e o `winget` estiver disponível, o script tenta instalá-lo automaticamente pelo pacote `Gyan.FFmpeg`.
 5. O servidor local inicia e o navegador abre em `http://127.0.0.1:8765`.
 
@@ -74,9 +75,9 @@ Requisitos: Python 3.12 e FFmpeg disponível no PATH.
 4. Execute `python app.py`.
 5. Abra `http://127.0.0.1:8765` no navegador.
 
-Dependências da V0.1: Python 3.12 e NumPy 1.26.4 (fixados para uma combinação compatível).
+Dependências da V0.2: Python 3.12 e NumPy 1.26.4 (fixados para uma combinação compatível).
 
-Versão do projeto: `0.1.0`.
+Versão do projeto: `0.2.0`.
 
 ## Organização
 
@@ -85,7 +86,9 @@ Versão do projeto: `0.1.0`.
 - `piano_engine/midi.py`: criação do MIDI.
 - `static/`: interface, progresso e visualizador.
 
-## Próximas etapas
+## Testes da V0.2
+
+Execute `python -m unittest discover -s tests -v` para validar a identificação de notas simultâneas em um áudio sintético, a geração MIDI e os callbacks de progresso. Esses testes verificam o comportamento básico do algoritmo; não substituem a validação com músicas reais.\n\n## Próximas etapas
 
 1. Melhorar a estimativa de melodia e baixo, avaliando também o contorno vocal sem exportar a voz.
 2. Criar um editor de notas para correção manual.

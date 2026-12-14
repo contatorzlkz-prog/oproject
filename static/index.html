@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101318">
   <title>Piano Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -28,7 +29,7 @@
 
       <div class="sidebar-bottom">
         <div class="local-indicator"><span></span> Processamento local</div>
-        <div class="sidebar-version">PIANO STUDIO <span>V0.1</span></div>
+        <div class="sidebar-version">PIANO STUDIO <span>V0.2</span></div>
       </div>
     </aside>
 
@@ -43,7 +44,7 @@
           <div>
             <div class="eyebrow">CONVERSOR DE PIANO</div>
             <h1>Sua música, em piano.</h1>
-            <p>Analise a melodia e os graves, transforme as notas em piano e prepare o visualizador musical.</p>
+            <p>Estime notas simultâneas da melodia e dos graves e prepare a interpretação para piano.</p>
           </div>
           <div class="format-pill">MP3 <span>→</span> MIDI <span>→</span> MP4</div>
         </section>
@@ -106,26 +107,26 @@
               </div>
               <div class="track-row">
                 <span class="track-swatch melody"></span>
-                <div><strong>Melodia principal</strong><small>Inclui pistas melódicas que podem estar na voz.</small></div>
+                <div><strong>Melodia principal</strong><small>Identifica mais de uma nota quando há harmonia.</small></div>
                 <span class="track-state">ATIVO</span>
               </div>
               <div class="track-row">
                 <span class="track-swatch bass"></span>
-                <div><strong>Baixo e notas graves</strong><small>Acompanhamento na região grave do piano.</small></div>
+                <div><strong>Baixo e notas graves</strong><small>Análise em janela maior para frequências baixas.</small></div>
                 <span class="track-state">ATIVO</span>
               </div>
               <div class="track-row">
                 <span class="track-swatch kick"></span>
-                <div><strong>Impactos graves</strong><small>Kick e pulsos ajudam a localizar os acentos.</small></div>
+                <div><strong>Impactos graves</strong><small>Kick e pulsos são referências rítmicas, não notas garantidas.</small></div>
                 <span class="track-state secondary">REFERÊNCIA</span>
               </div>
-              <div class="voice-note">A voz não será exportada. Ela pode ajudar a estimar a linha melódica dentro da mixagem.</div>
+              <div class="voice-note">A voz não será exportada. O contorno melódico que aparecer na mixagem pode contribuir para a estimativa.</div>
             </section>
 
             <button class="primary-button" id="analyzeButton" type="button" disabled>
               <span>Analisar música</span><span class="button-arrow">→</span>
             </button>
-            <p class="button-caption">A análise inicial gera um MIDI de piano para revisão. A exportação MP4 será adicionada na etapa de renderização.</p>
+            <p class="button-caption">A V0.2 gera um MIDI polifônico experimental para revisão. A exportação MP4 ainda está em desenvolvimento.</p>
           </section>
 
           <section class="preview-column">
@@ -163,7 +164,7 @@
               <div class="legend">
                 <span><i class="legend-dot melody"></i> Melodia</span>
                 <span><i class="legend-dot bass"></i> Baixo</span>
-                <span class="legend-note">Animação ilustrativa</span>
+                <span class="legend-note">Animação demonstrativa</span>
               </div>
             </section>
 
@@ -179,7 +180,7 @@
               <div class="progress-message" id="progressMessage">Quando você iniciar, vamos mostrar o que está acontecendo em cada etapa.</div>
               <div class="steps" id="steps">
                 <div class="step" data-step="decode"><span class="step-icon">1</span><span><strong>Preparar áudio</strong><small>Decodificar MP3 e organizar o sinal</small></span><span class="step-status"></span></div>
-                <div class="step" data-step="melody"><span class="step-icon">2</span><span><strong>Estimar melodia</strong><small>Encontrar notas e contorno vocal</small></span><span class="step-status"></span></div>
+                <div class="step" data-step="melody"><span class="step-icon">2</span><span><strong>Estimar melodia</strong><small>Detectar notas simultâneas</small></span><span class="step-status"></span></div>
                 <div class="step" data-step="bass"><span class="step-icon">3</span><span><strong>Analisar graves</strong><small>Baixo e impactos de baixa frequência</small></span><span class="step-status"></span></div>
                 <div class="step" data-step="midi"><span class="step-icon">4</span><span><strong>Montar piano</strong><small>Organizar as notas em MIDI</small></span><span class="step-status"></span></div>
               </div>
@@ -195,7 +196,7 @@
 
         <footer class="page-footer">
           <span>Piano Studio · Processamento local</span>
-          <span>V0.1 · Análise inicial de notas</span>
+          <span>V0.2 · Transcrição polifônica experimental</span>
         </footer>
       </div>
     </main>
