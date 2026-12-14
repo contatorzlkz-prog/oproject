@@ -177,7 +177,7 @@ function applyProgress(job) {
       result.duration + " s · " + result.melody_notes + " notas de melodia/harmonia · " +
       result.bass_notes + " notas de baixo\n" +
       "Média de notas simultâneas: " + result.average_simultaneous_notes + "\n" +
-      "Análise: harmônicos em alta resolução · HPSS";
+      "Separação em quatro faixas · análise independente por origem";
     setResultLinks(job);
     if (job.status === "completed") resultBox.classList.remove("hidden");
   }
