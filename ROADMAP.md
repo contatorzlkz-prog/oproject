@@ -48,6 +48,16 @@
 - [x] Testar importação do módulo em Windows e Linux.
 - [ ] Confirmar inicialização completa e primeira separação no computador do usuário.
 
+## V0.5.3 — Separação direta e compatibilidade de CPU
+- [x] Remover Audio Separator genérico e usar diretamente a API Demucs para as quatro faixas.
+- [x] Eliminar a cadeia ONNX que não era usada pelo pipeline de separação.
+- [x] Usar uma passagem de deslocamento e 25% de sobreposição.
+- [x] Detectar CPUs antigas e desativar oneDNN; tentar novamente uma vez se ocorrer erro de primitive.
+- [x] Salvar o traceback por conversão e oferecer link de diagnóstico na interface.
+- [x] Baixar modelos pelo CMD e testar as quatro faixas com áudio sintético antes de abrir o site.
+- [x] Encaminhar o progresso dos blocos do Demucs para a barra do site.
+- [ ] Confirmar a primeira separação de uma música real no computador do usuário.
+
 ## V0.6 — Interface e fluxo
 - [ ] Dividir a conversão em etapas claras e progressivas.
 - [ ] Animações discretas entre etapas e nos estados de processamento.
