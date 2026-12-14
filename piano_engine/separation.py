@@ -57,8 +57,10 @@ def separate_sources(
             output_format="WAV",
             normalization_threshold=0.92,
             demucs_params={
-                "shifts": 4,
-                "overlap": 0.35,
+                # More shift averaging and overlap reduce separation artefacts.
+                # This deliberately favours stem quality over conversion speed.
+                "shifts": 6,
+                "overlap": 0.40,
                 "segments_enabled": True,
             },
         )
