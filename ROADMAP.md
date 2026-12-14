@@ -42,6 +42,12 @@
 - [x] Adicionar validação da resolução completa de dependências no Windows.
 - [ ] Confirmar instalação completa e primeira conversão no computador do usuário.
 
+## V0.5.2 — Correção de importação do separador
+- [x] Declarar `audioread>=3.1.0,<4` diretamente.
+- [x] Validar a importação de `audioread` e do Audio Separator antes de iniciar o aplicativo.
+- [x] Testar importação do módulo em Windows e Linux.
+- [ ] Confirmar inicialização completa e primeira separação no computador do usuário.
+
 ## V0.6 — Interface e fluxo
 - [ ] Dividir a conversão em etapas claras e progressivas.
 - [ ] Animações discretas entre etapas e nos estados de processamento.
