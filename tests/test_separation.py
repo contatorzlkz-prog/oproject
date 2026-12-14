@@ -52,9 +52,8 @@ class SeparationTests(unittest.TestCase):
                     output_dir=root / "stems",
                     model_dir=root / "models",
                 )
-
-        self.assertEqual(set(stems), {"vocals", "drums", "bass", "other"})
-        self.assertTrue(all(path.is_file() for path in stems.values()))
+                self.assertEqual(set(stems), {"vocals", "drums", "bass", "other"})
+                self.assertTrue(all(path.is_file() for path in stems.values()))
 
 
 if __name__ == "__main__":
