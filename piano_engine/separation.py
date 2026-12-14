@@ -52,13 +52,40 @@ def configure_torch_cpu(torch_module=None, force_no_mkldnn: bool = False) -> str
     return capability
 
 
-def _make_separator(Separator, torch_module, cache: Path, disable_mkldnn: bool):
+def _make_separator(
+    Separator,
+    torch_module,
+    cache: Path,
+    disable_mkldnn: bool,
+    progress: ProgressCallback | None,
+):
     if disable_mkldnn:
         configure_torch_cpu(torch_module, force_no_mkldnn=True)
     torch_module.hub.set_dir(str(cache / "torch"))
 
-    # One shift is the standard CPU setting. Multiple shifts multiply inference
-    # time and are intended for expensive quality averaging on faster hardware.
+    def report_demucs(event: dict) -> None:
+        if not progress:
+            return
+        try:
+            models = max(1, int(event.get("models", 1)))
+            model_index = max(0, int(event.get("model_idx_in_bag", 0)))
+            shift_index = max(0, int(event.get("shift_idx", 0)))
+            offset = max(0, int(event.get("segment_offset", 0)))
+            audio_length = max(1, int(event.get("audio_length", 1)))
+            within_model = min(1.0, offset / audio_length)
+            fraction = min(
+                1.0,
+                (model_index + (shift_index + within_model) / 1.0) / models,
+            )
+            if event.get("state") == "end" and offset >= audio_length:
+                fraction = min(1.0, (model_index + 1.0) / models)
+            progress("separation", int(fraction * 100))
+        except (TypeError, ValueError, ZeroDivisionError):
+            return
+
+    # One shift is the default CPU setting. Multiple shifts repeat inference
+    # and multiply processing time; the fine-tuned four-stem model is already
+    # heavier than the base htdemucs model.
     return Separator(
         model=MODEL_NAME,
         repo=None,
@@ -67,7 +94,8 @@ def _make_separator(Separator, torch_module, cache: Path, disable_mkldnn: bool):
         overlap=0.25,
         split=True,
         jobs=0,
-        progress=True,
+        callback=report_demucs,
+        progress=False,
     )
 
 
@@ -146,7 +174,7 @@ def separate_sources(
 
         try:
             separator = _make_separator(
-                Separator, torch, cache, disable_mkldnn
+                Separator, torch, cache, disable_mkldnn, progress
             )
             if progress:
                 progress("model", 100)
