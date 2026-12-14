@@ -1,66 +1,44 @@
 # Piano Studio
 
-Aplicativo local para converter uma música em uma interpretação de piano e, futuramente, gerar um vídeo musical sincronizado.
+Aplicativo local que transforma MP3/WAV em uma interpretação de Grand Piano e exporta um vídeo MP4 sincronizado com as notas.
 
-## V0.3.1 — Ajuste de melodia, baixo e volume
+## V0.4.0
 
-A versão atual usa uma análise espectral própria para seguir apenas:
-- uma linha de melodia principal na região média/aguda;
-- uma linha de baixo na região grave;
-- notas curtas/instáveis e quadros muito ruidosos são filtrados;
-- o kick é tratado como referência de impacto, não como uma sequência de notas de piano.
+- Análise espectral em maior resolução com filtragem HPSS para reduzir parte dos transientes percussivos.
+- Detecção polifônica: múltiplas notas de melodia/harmonia e notas graves podem soar ao mesmo tempo.
+- Uma única faixa MIDI de piano, evitando alternância artificial entre instrumentos.
+- Renderização com FluidSynth + GeneralUser GS, polifonia ampliada, reverb moderado e normalização.
+- Piano-roll sincronizado com o áudio, com notas verdes (registro superior), azuis (grave) e teclas acesas durante cada nota.
+- Exportação MP4 H.264/AAC vertical 9:16 ou horizontal 16:9.
 
-O resultado é salvo como MIDI de duas faixas e renderizado em Grand Piano usando FluidSynth + GeneralUser GS. O MP3 recebe compressão moderada e normalização com alvo de -13 LUFS e true peak de -1 dBTP.
+A análise é deliberadamente mais detalhada e pode demorar mais que a V0.3.1. O aplicativo processa uma conversão por vez para controlar a memória de computadores modestos.
 
-A voz não é exportada. Como o arquivo de entrada continua sendo uma mixagem completa, a estimativa pode confundir instrumentos, voz e harmônicos. A V0.3.1 é um rastreador focado e experimental, não uma separação de stems nem uma transcrição perfeita.
-
-## O que ainda não está pronto
-
-- Separação automática de voz, instrumentos e bateria.
-- Editor visual de notas.
-- Visualizador com barras descendentes e teclado sincronizado.
-- Exportação MP4 vertical 9:16 e horizontal 16:9.
+**Limitação:** a entrada é uma mixagem completa. O HPSS reduz parte da percussão, mas não separa perfeitamente voz, instrumentos e bateria. A engine estima notas por conteúdo espectral; não promete uma transcrição musical perfeita.
 
 ## Instalação no Windows
 
-1. Baixe ou clone o repositório.
+1. Extraia o ZIP do repositório.
 2. Execute `INICIAR-PIANO-STUDIO.bat`.
-3. O inicializador prepara Python 3.12, o ambiente virtual e as dependências.
-4. Verifica FFmpeg e prepara FluidSynth 2.6.4 + GeneralUser GS 2.0.3 localmente.
-5. Abra `http://127.0.0.1:8765` quando o navegador iniciar.
+3. O inicializador prepara Python 3.12, dependências, FFmpeg, FluidSynth e o SoundFont.
+4. O navegador abre em `http://127.0.0.1:8765`.
 
-FluidSynth e o SoundFont ficam locais em `.tools/` e `assets/soundfonts/`. Os arquivos baixados são verificados por SHA-256. Nenhuma faixa enviada é incorporada ao repositório.
-
-## Instalação manual
-
-Requisitos: Python 3.12, FFmpeg, FluidSynth e SoundFont GeneralUser GS em `assets/soundfonts/GeneralUser-GS.sf2`.
-
-```bat
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python app.py
-```
-
-Abra `http://127.0.0.1:8765`.
+FluidSynth e o SoundFont são mantidos localmente. Os áudios enviados e os arquivos gerados ficam na pasta `data/jobs` e não são incluídos no repositório.
 
 ## Testes
 
-Execute:
-
 ```bat
-python -m unittest discover -s tests -v
+.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Os testes verificam o rastreamento de uma melodia principal e uma linha grave, a rejeição de um tom de acorde mais fraco, os canais/velocities MIDI e o progresso por etapa. Os testes sintéticos não garantem transcrição perfeita de todas as músicas.
+Os testes sintéticos verificam notas simultâneas de acorde e baixo, sobreposição temporal e canal único de Grand Piano. O renderizador MP4 também foi testado com FFmpeg nos dois formatos.
 
 ## Estrutura
 
-- `app.py`: serviço local, upload e progresso.
-- `piano_engine/analysis.py`: rastreamento vetorizado de melodia e baixo.
-- `piano_engine/midi.py`: geração MIDI com duas faixas.
-- `piano_engine/synthesis.py`: renderização Grand Piano e normalização do MP3.
-- `scripts/setup_audio.ps1`: preparação local do sintetizador e SoundFont.
-- `static/`: interface web local.
+- `app.py`: API local e etapas da conversão.
+- `piano_engine/analysis.py`: análise espectral e rastreamento polifônico.
+- `piano_engine/midi.py`: montagem da faixa MIDI de piano.
+- `piano_engine/synthesis.py`: renderização do Grand Piano.
+- `piano_engine/video.py`: piano-roll e codificação MP4.
+- `static/`: interface local.
 
-Versão: `0.3.1`.
+Versão: `0.4.0`.

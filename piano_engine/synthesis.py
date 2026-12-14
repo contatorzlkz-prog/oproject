@@ -15,16 +15,13 @@ def find_fluidsynth(project_root: str | Path) -> Path:
     for candidate in candidates:
         if candidate.is_file():
             return candidate
-
     tools_dir = root / ".tools" / "fluidsynth"
     if tools_dir.is_dir():
         for candidate in tools_dir.rglob("fluidsynth.exe"):
             return candidate
-
     system_executable = shutil.which("fluidsynth")
     if system_executable:
         return Path(system_executable)
-
     raise RuntimeError(
         "FluidSynth não foi encontrado. Execute novamente o INICIAR-PIANO-STUDIO.bat "
         "para instalar o sintetizador."
@@ -38,7 +35,7 @@ def render_piano_audio(
     ffmpeg_path: str | Path,
     progress: Callable[[str, int], None] | None = None,
 ) -> Path:
-    """Render the piano MIDI with GeneralUser GS and loudness-normalize the MP3."""
+    """Render the unified polyphonic piano MIDI with a high-quality SoundFont pass."""
     root = Path(project_root)
     midi_file = Path(midi_path)
     output_file = Path(output_mp3)
@@ -50,65 +47,45 @@ def render_piano_audio(
             "O SoundFont Grand Piano não foi encontrado. Execute novamente "
             "INICIAR-PIANO-STUDIO.bat para instalar os sons."
         )
-
     fluidsynth = find_fluidsynth(root)
     temporary_wav = output_file.with_suffix(".render.wav")
     if progress:
-        progress("synth", 8)
+        progress("synth", 5)
 
     command = [
-        str(fluidsynth),
-        "-n", "-i", "-q",
-        "-g", "0.85",
-        "-r", "44100",
-        "-L", "2",
-        "-T", "wav",
-        "-F", str(temporary_wav),
-        "-R", "1",
-        "-C", "0",
-        "-o", "synth.polyphony=48",
-        str(soundfont),
-        str(midi_file),
+        str(fluidsynth), "-n", "-i", "-q",
+        "-g", "0.90", "-r", "48000", "-L", "2", "-T", "wav",
+        "-F", str(temporary_wav), "-R", "1", "-C", "0",
+        "-o", "synth.polyphony=96",
+        "-o", "synth.reverb.active=1",
+        "-o", "synth.reverb.room-size=0.22",
+        "-o", "synth.reverb.level=0.55",
+        str(soundfont), str(midi_file),
     ]
     try:
         rendered = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            timeout=900,
-            check=False,
+            command, capture_output=True, text=True, timeout=1200, check=False
         )
         if rendered.returncode != 0 or not temporary_wav.is_file():
             detail = (rendered.stderr or rendered.stdout or "FluidSynth não gerou o áudio.").strip()
             raise RuntimeError(detail[-1500:])
-
         if progress:
-            progress("synth", 72)
+            progress("synth", 65)
 
         normalize_command = [
-            str(ffmpeg_path),
-            "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+            str(ffmpeg_path), "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
             "-i", str(temporary_wav),
-            "-af", "acompressor=threshold=0.10:ratio=2.5:attack=12:release=180:makeup=2,loudnorm=I=-13:TP=-1.0:LRA=11",
-            "-ar", "44100",
-            "-ac", "2",
-            "-c:a", "libmp3lame",
-            "-b:a", "192k",
-            "-id3v2_version", "3",
-            "-metadata", "title=Piano Studio - Piano Render",
+            "-af", "acompressor=threshold=0.12:ratio=2:attack=20:release=250:makeup=1.5,loudnorm=I=-14:TP=-1.0:LRA=11",
+            "-ar", "48000", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "224k",
+            "-id3v2_version", "3", "-metadata", "title=Piano Studio - Grand Piano",
             str(output_file),
         ]
         normalized = subprocess.run(
-            normalize_command,
-            capture_output=True,
-            text=True,
-            timeout=900,
-            check=False,
+            normalize_command, capture_output=True, text=True, timeout=1200, check=False
         )
         if normalized.returncode != 0 or not output_file.is_file():
-            detail = (normalized.stderr or normalized.stdout or "O FFmpeg não conseguiu normalizar o áudio.").strip()
+            detail = (normalized.stderr or normalized.stdout or "O FFmpeg não conseguiu finalizar o áudio.").strip()
             raise RuntimeError(detail[-1500:])
-
         if progress:
             progress("synth", 100)
         return output_file

@@ -14,10 +14,12 @@ const resultBox = document.getElementById("resultBox");
 const resultStats = document.getElementById("resultStats");
 const downloadMidi = document.getElementById("downloadMidi");
 const downloadAudio = document.getElementById("downloadAudio");
+const downloadVideo = document.getElementById("downloadVideo");
 const audioPlayer = document.getElementById("audioPlayer");
+const videoPlayer = document.getElementById("videoPlayer");
+const visualizerPlaceholder = document.getElementById("visualizerPlaceholder");
 const errorBox = document.getElementById("errorBox");
 const previewFormat = document.getElementById("previewFormat");
-const visualizer = document.getElementById("visualizer");
 const steps = Array.from(document.querySelectorAll(".step"));
 
 let selectedFile = null;
@@ -36,13 +38,22 @@ formatButtons.forEach((button) => {
       item.setAttribute("aria-pressed", String(active));
     });
     previewFormat.textContent = selectedFormat;
-    visualizer.classList.toggle("landscape", selectedFormat === "16:9");
   });
 });
 
 function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KB";
   return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+function showError(message) {
+  errorBox.textContent = message;
+  errorBox.classList.remove("hidden");
+}
+
+function clearMessages() {
+  errorBox.classList.add("hidden");
+  resultBox.classList.add("hidden");
 }
 
 function chooseFile(file) {
@@ -63,6 +74,7 @@ function chooseFile(file) {
   fileCard.classList.remove("hidden");
   dropzone.classList.add("hidden");
   analyzeButton.disabled = false;
+  analyzeButton.querySelector("span:first-child").textContent = "Converter para piano";
   clearMessages();
   resetProgress();
 }
@@ -73,18 +85,8 @@ function clearFile() {
   fileCard.classList.add("hidden");
   dropzone.classList.remove("hidden");
   analyzeButton.disabled = true;
-  analyzeButton.querySelector("span:first-child").textContent = "Analisar música";
+  analyzeButton.querySelector("span:first-child").textContent = "Converter para piano";
   resetProgress();
-}
-
-function showError(message) {
-  errorBox.textContent = message;
-  errorBox.classList.remove("hidden");
-}
-
-function clearMessages() {
-  errorBox.classList.add("hidden");
-  resultBox.classList.add("hidden");
 }
 
 function resetProgress() {
@@ -95,10 +97,15 @@ function resetProgress() {
   audioPlayer.pause();
   audioPlayer.removeAttribute("src");
   audioPlayer.load();
+  videoPlayer.pause();
+  videoPlayer.removeAttribute("src");
+  videoPlayer.load();
+  videoPlayer.classList.add("hidden");
+  visualizerPlaceholder.classList.remove("hidden");
   progressPercent.textContent = "0%";
   progressBar.style.width = "0%";
   progressTitle.textContent = "Etapas da conversão";
-  progressMessage.textContent = "Quando você iniciar, vamos mostrar o que está acontecendo em cada etapa.";
+  progressMessage.textContent = "Selecione uma música para começar.";
   steps.forEach((step) => step.classList.remove("active", "done", "error"));
 }
 
@@ -120,17 +127,25 @@ removeFile.addEventListener("click", clearFile);
 });
 dropzone.addEventListener("drop", (event) => chooseFile(event.dataTransfer.files[0]));
 
-const stageOrder = ["decode", "melody", "bass", "midi", "synth", "completed"];
-const stageLabels = {
-  queued: "Arquivo recebido. Preparando a análise.",
-  decode: "Decodificando o áudio e preparando o sinal.",
-  analysis: "Analisando o espectro da música.",
-  melody: "Estimando a melodia principal e o contorno vocal.",
-  bass: "Analisando o baixo e os impactos graves.",
-  midi: "Organizando a melodia principal e o baixo.",
-  synth: "Renderizando o Grand Piano e ajustando o volume final.",
-  completed: "Análise concluída. O MIDI está pronto para revisão."
-};
+const stageOrder = ["decode", "analysis", "midi", "synth", "video", "completed"];
+
+function setResultLinks(job) {
+  if (job.download_url) downloadMidi.href = job.download_url;
+  if (job.audio_url) {
+    downloadAudio.href = job.audio_url;
+    audioPlayer.src = job.audio_url;
+    audioPlayer.load();
+  }
+  downloadVideo.classList.toggle("hidden", !job.video_url);
+  if (job.video_url) {
+    downloadVideo.href = job.video_url;
+    videoPlayer.src = job.video_url;
+    videoPlayer.classList.toggle("landscape", job.format === "16:9");
+    videoPlayer.classList.remove("hidden");
+    visualizerPlaceholder.classList.add("hidden");
+    videoPlayer.load();
+  }
+}
 
 function applyProgress(job) {
   const percent = Math.max(0, Math.min(100, Number(job.percent || 0)));
@@ -139,49 +154,48 @@ function applyProgress(job) {
   const signature = [job.status, job.stage, percent, job.message].join("|");
   if (signature !== lastRenderedProgress) {
     lastRenderedProgress = signature;
-    progressMessage.textContent = job.message || stageLabels[job.stage] || "Processando...";
-    progressTitle.textContent = job.status === "completed" ? "Análise concluída" : "Análise em andamento";
+    progressMessage.textContent = job.message || "Processando...";
+    progressTitle.textContent = job.status === "completed" ? "Conversão concluída" : "Análise em andamento";
   }
 
   const activeIndex = stageOrder.indexOf(job.stage);
   steps.forEach((step) => {
     const index = stageOrder.indexOf(step.dataset.step);
     step.classList.remove("active", "done", "error");
-    if (job.status === "error" && step.dataset.step === "midi") {
+    if (job.status === "error" && index === Math.max(0, activeIndex)) {
       step.classList.add("error");
     } else if (activeIndex >= 0 && index < activeIndex) {
       step.classList.add("done");
     } else if (activeIndex >= 0 && index === activeIndex) {
       step.classList.add(job.status === "completed" ? "done" : "active");
-    } else if (job.stage === "analysis" && (step.dataset.step === "melody" || step.dataset.step === "bass")) {
-      step.classList.add("active");
     }
   });
 
-  if (job.status === "completed" && job.result) {
+  if (job.result) {
     const result = job.result;
-    const noteNames = (items) => Array.isArray(items) && items.length
-      ? items.slice(0, 8).map((item) => item.note).join(", ")
-      : "nenhuma nota detectada";
     resultStats.textContent =
-      result.duration + " s · " + result.melody_notes + " notas de melodia · " +
+      result.duration + " s · " + result.melody_notes + " notas de melodia/harmonia · " +
       result.bass_notes + " notas de baixo\n" +
-      "Melodia: " + noteNames(result.melody_preview) + "\n" +
-      "Baixo: " + noteNames(result.bass_preview) + "\n" +
-      "Cobertura melodia/baixo: " + Math.round((result.melody_coverage || 0) * 100) + "% / " + Math.round((result.bass_coverage || 0) * 100) + "%\n" +
-      "Volume final: " + (result.audio_loudness || "-13 LUFS");
-    downloadMidi.href = job.download_url;
-    downloadAudio.href = job.audio_url;
-    audioPlayer.src = job.audio_url;
-    audioPlayer.load();
-    resultBox.classList.remove("hidden");
-    progressTitle.textContent = "Piano pronto";
+      "Média de notas simultâneas: " + result.average_simultaneous_notes + "\n" +
+      "Análise: harmônicos em alta resolução · HPSS";
+    setResultLinks(job);
+    if (job.status === "completed") resultBox.classList.remove("hidden");
+  }
+
+  if (job.status === "error") {
+    showError(job.message || "Não foi possível concluir a conversão.");
+    if (job.audio_url || job.download_url) {
+      setResultLinks(job);
+      resultBox.classList.remove("hidden");
+      resultStats.textContent = "O áudio de piano foi gerado, mas o vídeo não foi concluído.";
+    }
+    progressTitle.textContent = "A conversão não foi concluída";
     analyzeButton.disabled = false;
-    analyzeButton.querySelector("span:first-child").textContent = "Analisar outra música";
-  } else if (job.status === "error") {
-    showError(job.message || "Não foi possível analisar este arquivo.");
-    progressTitle.textContent = "A análise não foi concluída";
+    analyzeButton.querySelector("span:first-child").textContent = "Tentar novamente";
+  } else if (job.status === "completed") {
+    progressTitle.textContent = "Piano e MP4 prontos";
     analyzeButton.disabled = false;
+    analyzeButton.querySelector("span:first-child").textContent = "Converter outra música";
   }
 }
 
@@ -196,7 +210,7 @@ async function pollJob(jobId) {
       pollTimer = null;
       activeJob = null;
     } else {
-      pollTimer = setTimeout(() => pollJob(jobId), 1200);
+      pollTimer = setTimeout(() => pollJob(jobId), 1400);
     }
   } catch (error) {
     clearTimeout(pollTimer);
@@ -226,7 +240,7 @@ analyzeButton.addEventListener("click", async () => {
     if (!response.ok) throw new Error(job.detail || "Não foi possível iniciar a análise.");
     activeJob = job.id;
     applyProgress(job);
-    analyzeButton.querySelector("span:first-child").textContent = "Analisando...";
+    analyzeButton.querySelector("span:first-child").textContent = "Processando...";
     pollJob(job.id);
   } catch (error) {
     showError(error.message);
@@ -236,29 +250,12 @@ analyzeButton.addEventListener("click", async () => {
   }
 });
 
-function buildKeyboard() {
-  const keyboard = document.getElementById("keyboard");
-  const names = ["C", "D", "E", "F", "G", "A", "B"];
-  for (let index = 0; index < 21; index += 1) {
-    const key = document.createElement("div");
-    key.className = "white-key";
-    key.textContent = names[index % names.length];
-    if ([1, 2, 4, 5, 6].includes(index % 7)) {
-      const black = document.createElement("span");
-      black.className = "black-key";
-      key.appendChild(black);
-    }
-    keyboard.appendChild(key);
-  }
-}
-buildKeyboard();
-
 async function checkHealth() {
   try {
     const response = await fetch("/api/health");
     if (!response.ok) throw new Error("offline");
   } catch (error) {
-    progressMessage.textContent = "O serviço local ainda não está conectado. Inicie o app.py para processar arquivos.";
+    progressMessage.textContent = "O serviço local ainda não está conectado. Execute o inicializador do Piano Studio.";
   }
 }
 checkHealth();

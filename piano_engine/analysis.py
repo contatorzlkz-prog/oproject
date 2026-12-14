@@ -6,6 +6,7 @@ from typing import Callable
 
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
+from scipy.ndimage import median_filter
 
 ProgressCallback = Callable[[str, int], None]
 NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
@@ -22,9 +23,9 @@ def _read_mono_pcm(path: str | Path) -> tuple[np.ndarray, int]:
         sample_rate = wav.getframerate()
         frame_count = wav.getnframes()
         if sample_width != 2:
-            raise ValueError("O áudio precisa estar em PCM de 16 bits.")
+            raise ValueError("O áudio decodificado precisa estar em PCM de 16 bits.")
         if frame_count > sample_rate * 300:
-            raise ValueError("A V0.3.1 limita cada música a 5 minutos para controlar memória.")
+            raise ValueError("A V0.4 limita cada música a 5 minutos para controlar memória.")
         raw = wav.readframes(frame_count)
 
     samples = np.frombuffer(raw, dtype="<i2")
@@ -33,264 +34,301 @@ def _read_mono_pcm(path: str | Path) -> tuple[np.ndarray, int]:
     return samples.astype(np.float32) / 32768.0, sample_rate
 
 
-def _extract_pitch_sequence(
-    samples: np.ndarray,
-    sample_rate: int,
-    fft_size: int,
-    hop: int,
-    low_note: int,
-    high_note: int,
-    band_low: float,
-    band_high: float,
-    ratio_floor: float,
-    strength_floor: float,
-    stage: str,
-    progress: ProgressCallback | None = None,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Vectorized harmonic-salience tracking, processed in small memory blocks."""
+def _stft_magnitude(samples: np.ndarray, sample_rate: int, fft_size: int, hop: int) -> np.ndarray:
     padding = fft_size // 2
     frame_count = 1 + int(np.ceil(len(samples) / hop))
     padded = np.pad(samples, (padding, padding + hop))
-    frame_view = sliding_window_view(padded, fft_size)[::hop][:frame_count]
+    frames = sliding_window_view(padded, fft_size)[::hop][:frame_count]
     window = np.hanning(fft_size).astype(np.float32)
+    magnitude = np.empty((frame_count, fft_size // 2 + 1), dtype=np.float32)
 
+    # Small FFT blocks prevent a large temporary array on 4 GB machines.
+    for start in range(0, frame_count, 128):
+        end = min(frame_count, start + 128)
+        block = frames[start:end] * window[None, :]
+        magnitude[start:end] = np.abs(np.fft.rfft(block, axis=1)).astype(np.float32)
+    return magnitude.T
+
+
+def _harmonic_component(magnitude: np.ndarray, progress: ProgressCallback | None) -> np.ndarray:
+    if progress:
+        progress("hpss", 10)
+    # HPSS-style median masks: persistent horizontal partials are retained,
+    # broadband vertical transients are reduced before pitch estimation.
+    harmonic_reference = median_filter(magnitude, size=(1, 17), mode="nearest")
+    if progress:
+        progress("hpss", 48)
+    percussive_reference = median_filter(magnitude, size=(15, 1), mode="nearest")
+    harmonic_power = harmonic_reference * harmonic_reference
+    percussive_power = percussive_reference * percussive_reference
+    mask = harmonic_power / (harmonic_power + percussive_power + 1e-9)
+    harmonic = magnitude * mask
+    del harmonic_reference, percussive_reference, harmonic_power, percussive_power, mask
+    if progress:
+        progress("hpss", 100)
+    return harmonic
+
+
+def _build_pitch_salience(
+    harmonic: np.ndarray,
+    sample_rate: int,
+    fft_size: int,
+    progress: ProgressCallback | None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    # Local spectral whitening makes quiet fundamentals less likely to vanish
+    # under a loud mix. The 0.65 exponent avoids over-amplifying empty bins.
+    if progress:
+        progress("salience", 5)
+    local_floor = median_filter(harmonic, size=(9, 1), mode="nearest")
+    mean_floor = np.mean(harmonic, axis=0, keepdims=True) * 0.025
+    whitened = harmonic / np.power(np.maximum(local_floor + mean_floor, 1e-7), 0.65)
+    del local_floor, mean_floor
+
+    low_note, high_note = 33, 88
     notes = np.arange(low_note, high_note + 1)
     fundamentals_hz = 440.0 * (2.0 ** ((notes - 69) / 12.0))
-    weights = (1.0, 0.50, 0.28, 0.18)
-    frequencies = np.fft.rfftfreq(fft_size, 1.0 / sample_rate)
-    band_mask = (frequencies >= band_low) & (frequencies <= band_high)
+    weights = (1.0, 0.55, 0.32, 0.19, 0.12)
+    offsets = np.array([-1, 0, 1])
+    frame_count = whitened.shape[1]
+    scores = np.zeros((frame_count, len(notes)), dtype=np.float32)
+    fundamentals = np.zeros_like(scores)
 
-    sequence = np.zeros(frame_count, dtype=np.int16)
-    confidence = np.zeros(frame_count, dtype=np.float32)
-    flatness = np.ones(frame_count, dtype=np.float32)
-    band_energy_trace = np.zeros(frame_count, dtype=np.float32)
-    offsets = np.array([-2, -1, 0, 1, 2])
-    last_percent = -5
-    chunk_frames = 192
-
-    for chunk_start in range(0, frame_count, chunk_frames):
-        chunk_end = min(frame_count, chunk_start + chunk_frames)
-        frames = frame_view[chunk_start:chunk_end] * window[None, :]
-        spectrum = np.abs(np.fft.rfft(frames, axis=1)).astype(np.float32)
-
-        band = spectrum[:, band_mask]
-        if band.shape[1] == 0:
+    for harmonic_number, weight in enumerate(weights, start=1):
+        frequencies = fundamentals_hz * harmonic_number
+        valid = frequencies < sample_rate * 0.48
+        if not np.any(valid):
             continue
-
-        band_energy = np.sum(band, axis=1) + 1e-9
-        band_energy_trace[chunk_start:chunk_end] = band_energy
-        band_peak = np.max(band, axis=1) + 1e-9
-        band_flatness = np.exp(np.mean(np.log(band + 1e-9), axis=1)) / (
-            np.mean(band, axis=1) + 1e-9
-        )
-        flatness[chunk_start:chunk_end] = band_flatness
-
-        scores = np.zeros((chunk_end - chunk_start, len(notes)), dtype=np.float32)
-        fundamental_strength = np.zeros_like(scores)
-
-        for harmonic, weight in enumerate(weights, start=1):
-            harmonic_hz = fundamentals_hz * harmonic
-            valid = harmonic_hz < sample_rate * 0.48
-            if not np.any(valid):
-                continue
-
-            bins = np.rint(harmonic_hz[valid] * fft_size / sample_rate).astype(int)
-            indices = np.clip(
-                bins[:, None] + offsets[None, :],
-                1,
-                spectrum.shape[1] - 1,
-            )
-            peaks = spectrum[:, indices].max(axis=2)
-            scores[:, valid] += peaks * weight
-            if harmonic == 1:
-                fundamental_strength[:, valid] = peaks
-
-        ratios = scores / band_energy[:, None]
-        strengths = fundamental_strength / band_peak[:, None]
-        best_indices = np.argmax(scores, axis=1)
-        rows = np.arange(chunk_end - chunk_start)
-        best_ratio = ratios[rows, best_indices]
-        best_strength = strengths[rows, best_indices]
-        best_notes = notes[best_indices]
-
-        valid_note = (best_ratio >= ratio_floor) & (best_strength >= strength_floor)
-        sequence[chunk_start:chunk_end] = np.where(valid_note, best_notes, 0)
-        confidence[chunk_start:chunk_end] = np.where(
-            valid_note, best_ratio * best_strength, 0.0
-        )
-
+        bins = np.rint(frequencies[valid] * fft_size / sample_rate).astype(int)
+        indices = np.clip(bins[:, None] + offsets[None, :], 1, whitened.shape[0] - 1)
+        peaks = whitened[indices, :].max(axis=1).T
+        scores[:, valid] += peaks * weight
+        if harmonic_number == 1:
+            raw_peaks = harmonic[indices, :].max(axis=1).T
+            fundamentals[:, valid] = raw_peaks
         if progress:
-            percent = int(chunk_end * 100 / frame_count)
-            if percent >= last_percent + 5 or chunk_end == frame_count:
-                progress(stage, percent)
-                last_percent = percent
+            progress("salience", 5 + int(harmonic_number * 18))
 
-    return sequence, confidence, flatness, band_energy_trace
-
-
-def _smooth_notes(
-    sequence: np.ndarray,
-    flatness: np.ndarray,
-    flatness_limit: float,
-    window_size: int,
-    minimum_run: int,
-) -> np.ndarray:
-    cleaned = sequence.copy()
-    cleaned[flatness > flatness_limit] = 0
-
-    if window_size > 1 and len(cleaned):
-        radius = window_size // 2
-        padded = np.pad(cleaned, (radius, radius), mode="edge")
-        windows = sliding_window_view(padded, window_size)
-        cleaned = np.median(windows, axis=1).astype(np.int16)
-
-    index = 0
-    while index < len(cleaned):
-        end = index + 1
-        while end < len(cleaned) and cleaned[end] == cleaned[index]:
-            end += 1
-
-        if cleaned[index] != 0 and end - index < minimum_run:
-            previous = int(cleaned[index - 1]) if index > 0 else 0
-            following = int(cleaned[end]) if end < len(cleaned) else 0
-            replacement = previous if previous != 0 and previous == following else 0
-            cleaned[index:end] = replacement
-        index = end
-
-    for index in range(1, len(cleaned) - 1):
-        if cleaned[index] == 0 and cleaned[index - 1] != 0:
-            if cleaned[index - 1] == cleaned[index + 1]:
-                cleaned[index] = cleaned[index - 1]
-
-    return cleaned
+    del whitened
+    if progress:
+        progress("salience", 100)
+    return scores, fundamentals, notes
 
 
-def _notes_to_events(
-    sequence: np.ndarray,
-    confidence: np.ndarray,
-    sample_rate: int,
-    hop: int,
-    minimum_frames: int,
-    onset_correction: float,
-    duration_correction: float,
-) -> list[dict]:
-    events: list[dict] = []
-    index = 0
+def _select_frame_notes(
+    scores: np.ndarray,
+    fundamentals: np.ndarray,
+    notes: np.ndarray,
+    low_note: int,
+    high_note: int,
+    maximum: int,
+    relative_floor: float,
+) -> tuple[set[int], dict[int, float]]:
+    start = low_note - int(notes[0])
+    end = high_note - int(notes[0]) + 1
+    local_scores = scores[start:end]
+    local_fundamentals = fundamentals[start:end]
+    if local_scores.size == 0 or float(np.max(local_scores)) <= 1e-8:
+        return set(), {}
 
-    while index < len(sequence):
-        note = int(sequence[index])
-        if note == 0:
-            index += 1
+    maximum_fundamental = float(np.max(local_fundamentals)) + 1e-9
+    # Rank candidates by harmonic fit while preferring a real fundamental over
+    # an overtone that only looks strong after spectral whitening.
+    rank_scores = local_scores * np.power(
+        np.maximum(local_fundamentals / maximum_fundamental, 1e-5), 0.30
+    )
+    order = np.argsort(rank_scores)[::-1]
+    maximum_score = float(rank_scores[order[0]])
+    chosen: list[int] = []
+    strengths: dict[int, float] = {}
+    harmonic_intervals = (12, 19, 24, 28)
+
+    for index in order:
+        score = float(rank_scores[index])
+        if score < maximum_score * relative_floor:
+            break
+        fundamental = float(local_fundamentals[index])
+        if fundamental < maximum_fundamental * 0.10:
+            continue
+        note = low_note + int(index)
+        if any(abs(note - existing) <= 1 for existing in chosen):
             continue
 
-        end = index + 1
-        while end < len(sequence) and int(sequence[end]) == note:
-            end += 1
+        explained = False
+        for existing in chosen:
+            difference = note - existing
+            parent_strength = float(local_fundamentals[existing - low_note])
+            if difference in harmonic_intervals and fundamental < parent_strength * 0.82:
+                explained = True
+                break
+            if -difference in harmonic_intervals and fundamental < parent_strength * 0.55:
+                explained = True
+                break
+        if explained:
+            continue
 
-        if end - index >= minimum_frames:
-            average_confidence = float(np.mean(confidence[index:end]))
-            velocity = int(np.clip(100 + average_confidence / 0.05 * 18, 100, 118))
-            raw_duration = (end - index) * hop / sample_rate
-            duration = max(0.09, raw_duration - duration_correction)
-            start = max(0.0, index * hop / sample_rate + onset_correction)
+        chosen.append(note)
+        strengths[note] = float(np.clip(score / (maximum_score + 1e-9), 0.0, 1.0))
+        if len(chosen) >= maximum:
+            break
 
+    return set(chosen), strengths
+
+
+def _fill_short_gaps(active: np.ndarray, maximum_gap: int = 1) -> np.ndarray:
+    result = active.copy()
+    changes = np.diff(np.r_[0, result.astype(np.int8), 0])
+    starts = np.flatnonzero(changes == 1)
+    ends = np.flatnonzero(changes == -1)
+    for left, right in zip(ends[:-1], starts[1:]):
+        if right - left <= maximum_gap:
+            result[left:right] = True
+    return result
+
+
+def _frames_to_events(
+    frames: list[set[int]],
+    strengths: list[dict[int, float]],
+    hop_seconds: float,
+    minimum_duration: float,
+    onset_correction: float,
+    release_correction: float,
+    velocity_base: int,
+) -> list[dict]:
+    if not frames:
+        return []
+    all_notes = sorted({note for frame in frames for note in frame})
+    minimum_frames = max(2, int(np.ceil(minimum_duration / hop_seconds)))
+    events: list[dict] = []
+
+    for note in all_notes:
+        active = np.fromiter((note in frame for frame in frames), dtype=np.uint8, count=len(frames))
+        active = median_filter(active, size=3, mode="nearest").astype(bool)
+        active = _fill_short_gaps(active, maximum_gap=1)
+        changes = np.diff(np.r_[0, active.astype(np.int8), 0])
+        starts = np.flatnonzero(changes == 1)
+        ends = np.flatnonzero(changes == -1)
+
+        for start_frame, end_frame in zip(starts, ends):
+            if end_frame - start_frame < minimum_frames:
+                continue
+            start = max(0.0, start_frame * hop_seconds + onset_correction)
+            end = max(start + 0.09, end_frame * hop_seconds - release_correction)
+            event_strengths = [
+                frame_strengths[note]
+                for frame_strengths in strengths[start_frame:end_frame]
+                if note in frame_strengths
+            ]
+            strength = float(np.mean(event_strengths)) if event_strengths else 0.5
+            velocity = int(np.clip(velocity_base + strength * 30, 64, 112))
             events.append({
                 "midi": note,
                 "note": midi_name(note),
                 "start": round(start, 3),
-                "duration": round(duration, 3),
+                "duration": round(end - start, 3),
                 "velocity": velocity,
             })
-        index = end
 
+    events.sort(key=lambda event: (event["start"], event["midi"]))
     return events
 
 
-def _detect_low_impacts(low_energy: np.ndarray, hop_seconds: float) -> list[float]:
-    if len(low_energy) < 3:
-        return []
+def analyze_audio(path: str | Path, progress: ProgressCallback | None = None) -> dict:
+    """High-resolution polyphonic note estimation for a piano arrangement.
 
-    flux = np.maximum(np.diff(low_energy, prepend=low_energy[0]), 0.0)
-    positive = flux[flux > 0]
-    if positive.size == 0:
-        return []
-
-    threshold = max(
-        float(np.percentile(positive, 78)) * 1.7,
-        float(np.max(flux)) * 0.14,
-    )
-    peaks = [
-        index for index in range(1, len(flux) - 1)
-        if flux[index] >= threshold
-        and flux[index] > flux[index - 1]
-        and flux[index] >= flux[index + 1]
-    ]
-
-    impacts: list[float] = []
-    for index in peaks:
-        timestamp = index * hop_seconds
-        if not impacts or timestamp - impacts[-1] >= 0.18:
-            impacts.append(round(timestamp, 2))
-    return impacts
-
-
-def analyze_audio(
-    path: str | Path,
-    progress: ProgressCallback | None = None,
-) -> dict:
-    """Estimate one stable lead line and one sustained bass line from a mix.
-
-    This does not separate stems or transcribe every instrument. It intentionally
-    rejects short, unstable and broadband events so the piano arrangement stays
-    focused instead of turning every kick, overtone and transient into a note.
+    The harmonic/percussive median stage reduces drums and transient noise. The
+    pitch tracker then follows up to three upper-register notes plus two bass
+    notes per frame, allowing melody, harmony and bass to overlap. This is not
+    source separation: voice and instruments can still share the same spectrum.
     """
     samples, sample_rate = _read_mono_pcm(path)
     if sample_rate > 16000:
-        raise ValueError(
-            "A V0.3.1 espera áudio decodificado em 11025 Hz para manter a análise leve."
-        )
+        raise ValueError("A V0.4 espera o áudio preparado em 11025 Hz.")
     if len(samples) < 4096:
         raise ValueError("A música é curta demais para analisar.")
 
-    hop = 512
+    fft_size = 4096
+    hop = 256
     hop_seconds = hop / sample_rate
+    if progress:
+        progress("spectrogram", 5)
+    magnitude = _stft_magnitude(samples, sample_rate, fft_size, hop)
+    if progress:
+        progress("spectrogram", 100)
 
-    melody_raw, melody_confidence, melody_flatness, _ = _extract_pitch_sequence(
-        samples, sample_rate,
-        fft_size=2048, hop=hop,
-        low_note=60, high_note=88,
-        band_low=180.0, band_high=3200.0,
-        ratio_floor=0.0042, strength_floor=0.10,
-        stage="melody", progress=progress,
+    harmonic = _harmonic_component(magnitude, progress)
+    del magnitude
+    scores, fundamentals, notes = _build_pitch_salience(harmonic, sample_rate, fft_size, progress)
+    low_energy = np.mean(harmonic[:70, :] ** 2, axis=0) if harmonic.size else np.array([])
+    del harmonic
+
+    frame_count = scores.shape[0]
+    melody_frames: list[set[int]] = []
+    bass_frames: list[set[int]] = []
+    melody_strengths: list[dict[int, float]] = []
+    bass_strengths: list[dict[int, float]] = []
+    last_percent = -1
+
+    for frame_index in range(frame_count):
+        melody, melody_strength = _select_frame_notes(
+            scores[frame_index], fundamentals[frame_index], notes,
+            low_note=60, high_note=88, maximum=3, relative_floor=0.52,
+        )
+        bass, bass_strength = _select_frame_notes(
+            scores[frame_index], fundamentals[frame_index], notes,
+            low_note=33, high_note=54, maximum=2, relative_floor=0.50,
+        )
+        # Suppress upper partials of selected bass notes when their own
+        # fundamental is much weaker than the corresponding low-note root.
+        harmonic_intervals = (12, 19, 24, 28, 31, 34, 36, 38, 40)
+        for upper_note in list(melody):
+            for bass_note in bass:
+                difference = upper_note - bass_note
+                if difference in harmonic_intervals:
+                    upper_strength = float(fundamentals[frame_index, upper_note - int(notes[0])])
+                    bass_strength_raw = float(fundamentals[frame_index, bass_note - int(notes[0])])
+                    if upper_strength < bass_strength_raw * 0.55:
+                        melody.remove(upper_note)
+                        melody_strength.pop(upper_note, None)
+                        break
+        melody_frames.append(melody)
+        bass_frames.append(bass)
+        melody_strengths.append(melody_strength)
+        bass_strengths.append(bass_strength)
+        percent = int((frame_index + 1) * 100 / frame_count)
+        if progress and percent >= last_percent + 5:
+            progress("tracking", percent)
+            last_percent = percent
+
+    del scores, fundamentals
+    melody = _frames_to_events(
+        melody_frames, melody_strengths, hop_seconds,
+        minimum_duration=0.13, onset_correction=0.11,
+        release_correction=0.06, velocity_base=76,
     )
-    bass_raw, bass_confidence, bass_flatness, bass_energy = _extract_pitch_sequence(
-        samples, sample_rate,
-        fft_size=4096, hop=hop,
-        low_note=33, high_note=55,
-        band_low=35.0, band_high=260.0,
-        ratio_floor=0.0035, strength_floor=0.10,
-        stage="bass", progress=progress,
+    bass = _frames_to_events(
+        bass_frames, bass_strengths, hop_seconds,
+        minimum_duration=0.17, onset_correction=0.11,
+        release_correction=0.07, velocity_base=68,
     )
 
-    melody_sequence = _smooth_notes(
-        melody_raw, melody_flatness,
-        flatness_limit=0.78, window_size=7, minimum_run=4,
-    )
-    bass_sequence = _smooth_notes(
-        bass_raw, bass_flatness,
-        flatness_limit=0.88, window_size=7, minimum_run=7,
-    )
+    impacts: list[float] = []
+    # Keep a light low-frequency onset map for future rhythm alignment.
+    if len(low_energy) > 2:
+        flux = np.maximum(np.diff(low_energy, prepend=low_energy[0]), 0.0)
+        threshold = max(float(np.percentile(flux, 92)), float(np.max(flux)) * 0.18)
+        for index in range(1, len(flux) - 1):
+            if flux[index] >= threshold and flux[index] > flux[index - 1] and flux[index] >= flux[index + 1]:
+                timestamp = index * hop_seconds
+                if not impacts or timestamp - impacts[-1] >= 0.18:
+                    impacts.append(round(timestamp, 2))
 
-    melody = _notes_to_events(
-        melody_sequence, melody_confidence, sample_rate, hop,
-        minimum_frames=4, onset_correction=0.09, duration_correction=0.18,
-    )
-    bass = _notes_to_events(
-        bass_sequence, bass_confidence, sample_rate, hop,
-        minimum_frames=7, onset_correction=0.10, duration_correction=0.18,
-    )
-
-    impacts = _detect_low_impacts(bass_energy, hop_seconds)
+    upper_coverage = float(np.mean([bool(frame) for frame in melody_frames]))
+    bass_coverage = float(np.mean([bool(frame) for frame in bass_frames]))
+    simultaneous = float(np.mean([
+        len(upper) + len(lower) for upper, lower in zip(melody_frames, bass_frames)
+    ]))
+    if progress:
+        progress("tracking", 100)
 
     return {
         "duration": round(len(samples) / sample_rate, 2),
@@ -299,9 +337,7 @@ def analyze_audio(
         "bass": bass,
         "low_impacts": impacts,
         "note_count": len(melody) + len(bass),
-        "method": "Vectorized stable lead and bass tracking (V0.3.1)",
-        "coverage": {
-            "melody": round(float(np.mean(melody_sequence != 0)), 3),
-            "bass": round(float(np.mean(bass_sequence != 0)), 3),
-        },
+        "method": "High-resolution HPSS + polyphonic harmonic salience (V0.4)",
+        "coverage": {"melody": round(upper_coverage, 3), "bass": round(bass_coverage, 3)},
+        "average_simultaneous_notes": round(simultaneous, 2),
     }

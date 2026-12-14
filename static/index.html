@@ -12,24 +12,14 @@
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="/" aria-label="Piano Studio início">
-        <span class="brand-mark"><span></span><span></span><span></span></span>
+        <span class="brand-mark"><i></i><i></i><i></i></span>
         <span class="brand-name">piano<span>studio</span></span>
       </a>
-
       <div class="side-label">PROJETO</div>
-      <button class="nav-item active" type="button">
-        <span class="nav-symbol">＋</span>
-        <span>Nova conversão</span>
-      </button>
-      <button class="nav-item muted" type="button" disabled>
-        <span class="nav-symbol">◷</span>
-        <span>Histórico</span>
-        <span class="soon">em breve</span>
-      </button>
-
+      <button class="nav-item active" type="button"><span class="nav-symbol">＋</span><span>Nova conversão</span></button>
       <div class="sidebar-bottom">
         <div class="local-indicator"><span></span> Processamento local</div>
-        <div class="sidebar-version">PIANO STUDIO <span>V0.3.1</span></div>
+        <div class="sidebar-version">PIANO STUDIO <span>V0.4.0</span></div>
       </div>
     </aside>
 
@@ -44,152 +34,87 @@
           <div>
             <div class="eyebrow">CONVERSOR DE PIANO</div>
             <h1>Sua música, em piano.</h1>
-            <p>Uma melodia principal e um baixo estável, renderizados em Grand Piano.</p>
+            <p>Melodia, harmonia e baixo tocando juntos em uma única execução.</p>
           </div>
-          <div class="format-pill">MP3 <span>→</span> Piano MIDI + MP3</div>
+          <div class="format-pill">MP3 <span>→</span> Piano + MP4</div>
         </section>
 
         <div class="workspace-grid">
           <section class="controls-column">
             <section class="panel upload-panel">
               <div class="panel-heading">
-                <div>
-                  <div class="section-kicker">01 / ÁUDIO</div>
-                  <h2>Escolha uma música</h2>
-                </div>
+                <div><div class="section-kicker">01 / ÁUDIO</div><h2>Escolha uma música</h2></div>
                 <span class="file-limit">MP3 ou WAV · até 100 MB</span>
               </div>
-
               <input id="audioFile" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" hidden>
               <button class="dropzone" id="dropzone" type="button">
                 <span class="upload-icon">↑</span>
                 <span class="drop-title">Arraste o áudio para cá</span>
                 <span class="drop-subtitle">ou <u>procure no computador</u></span>
               </button>
-
               <div class="file-card hidden" id="fileCard">
                 <div class="file-type">MP3</div>
-                <div class="file-details">
-                  <strong id="fileName">audio.mp3</strong>
-                  <span id="fileMeta">Pronto para analisar</span>
-                </div>
+                <div class="file-details"><strong id="fileName">audio.mp3</strong><span id="fileMeta">Pronto para analisar</span></div>
                 <button class="remove-file" id="removeFile" type="button" aria-label="Remover arquivo">×</button>
               </div>
             </section>
 
             <section class="panel options-panel">
-              <div class="panel-heading">
-                <div>
-                  <div class="section-kicker">02 / VÍDEO</div>
-                  <h2>Formato de saída</h2>
-                </div>
-              </div>
+              <div class="panel-heading"><div><div class="section-kicker">02 / VÍDEO</div><h2>Formato de saída</h2></div></div>
               <div class="format-options" role="group" aria-label="Formato do vídeo">
                 <button class="format-option selected" data-format="9:16" type="button" aria-pressed="true">
                   <span class="format-shape portrait"></span>
-                  <span class="format-copy"><strong>Vertical</strong><small>9:16 · TikTok e Shorts</small></span>
-                  <span class="checkmark">✓</span>
+                  <span class="format-copy"><strong>Vertical</strong><small>9:16 · TikTok e Shorts</small></span><span class="checkmark">✓</span>
                 </button>
                 <button class="format-option" data-format="16:9" type="button" aria-pressed="false">
                   <span class="format-shape landscape"></span>
-                  <span class="format-copy"><strong>Horizontal</strong><small>16:9 · YouTube</small></span>
-                  <span class="checkmark">✓</span>
+                  <span class="format-copy"><strong>Horizontal</strong><small>16:9 · YouTube</small></span><span class="checkmark">✓</span>
                 </button>
               </div>
             </section>
 
             <section class="panel tracks-panel">
-              <div class="panel-heading">
-                <div>
-                  <div class="section-kicker">03 / ANÁLISE</div>
-                  <h2>O que vamos procurar</h2>
-                </div>
-              </div>
-              <div class="track-row">
-                <span class="track-swatch melody"></span>
-                <div><strong>Melodia principal</strong><small>Identifica mais de uma nota quando há harmonia.</small></div>
-                <span class="track-state">ATIVO</span>
-              </div>
-              <div class="track-row">
-                <span class="track-swatch bass"></span>
-                <div><strong>Baixo e notas graves</strong><small>Análise em janela maior para frequências baixas.</small></div>
-                <span class="track-state">ATIVO</span>
-              </div>
-              <div class="track-row">
-                <span class="track-swatch kick"></span>
-                <div><strong>Impactos graves</strong><small>Kick e pulsos são referências rítmicas, não notas garantidas.</small></div>
-                <span class="track-state secondary">REFERÊNCIA</span>
-              </div>
-              <div class="voice-note">A voz não será exportada. O contorno melódico que aparecer na mixagem pode contribuir para a estimativa.</div>
+              <div class="panel-heading"><div><div class="section-kicker">03 / ENGINE</div><h2>Análise detalhada</h2></div><span class="engine-tag">V0.4</span></div>
+              <div class="track-row"><span class="track-swatch melody"></span><div><strong>Melodia e harmonia</strong><small>Várias notas agudas podem soar ao mesmo tempo.</small></div><span class="track-state">ATIVO</span></div>
+              <div class="track-row"><span class="track-swatch bass"></span><div><strong>Baixo</strong><small>Notas graves alinhadas com a melodia.</small></div><span class="track-state">ATIVO</span></div>
+              <div class="engine-note">A análise usa mais resolução e várias passagens. Isso leva mais tempo, mas reduz a pressa em gerar notas. A voz e os instrumentos continuam misturados na faixa original.</div>
             </section>
 
-            <button class="primary-button" id="analyzeButton" type="button" disabled>
-              <span>Analisar música</span><span class="button-arrow">→</span>
-            </button>
-            <p class="button-caption">A V0.2 gera um MIDI polifônico experimental para revisão. A exportação MP4 ainda está em desenvolvimento.</p>
+            <button class="primary-button" id="analyzeButton" type="button" disabled><span>Converter para piano</span><span class="button-arrow">→</span></button>
+            <p class="button-caption">A conversão roda neste computador. Uma música é processada por vez para evitar travamentos.</p>
           </section>
 
           <section class="preview-column">
             <section class="panel preview-panel">
-              <div class="preview-heading">
-                <div>
-                  <div class="section-kicker">PRÉVIA DO VISUALIZADOR</div>
-                  <h2>Notas em movimento</h2>
-                </div>
-                <span class="preview-tag" id="previewFormat">9:16</span>
-              </div>
-
+              <div class="preview-heading"><div><div class="section-kicker">VISUALIZADOR</div><h2>Piano roll sincronizado</h2></div><span class="preview-tag" id="previewFormat">9:16</span></div>
               <div class="visualizer-wrap">
-                <div class="visualizer" id="visualizer">
-                  <div class="visualizer-top">
-                    <span>PIANO ROLL</span>
-                    <span class="visualizer-live"><i></i> VISUAL</span>
-                  </div>
-                  <div class="fall-zone">
-                    <div class="fall-grid"></div>
-                    <div class="fall-line"></div>
-                    <div class="fall-notes" id="fallNotes">
-                      <span class="fall-note blue" style="--x:13%;--delay:-1.4s;--duration:4.8s;--length:15%"><b>A</b></span>
-                      <span class="fall-note blue" style="--x:31%;--delay:-3.2s;--duration:5.2s;--length:18%"><b>D</b></span>
-                      <span class="fall-note green" style="--x:57%;--delay:-2.4s;--duration:3.6s;--length:10%"><b>C</b></span>
-                      <span class="fall-note green" style="--x:70%;--delay:-.8s;--duration:4.2s;--length:16%"><b>E</b></span>
-                      <span class="fall-note blue" style="--x:43%;--delay:-4.2s;--duration:4.6s;--length:13%"><b>G</b></span>
-                      <span class="fall-note green" style="--x:82%;--delay:-3.6s;--duration:3.8s;--length:11%"><b>A</b></span>
-                    </div>
-                  </div>
-                  <div class="keyboard" id="keyboard" aria-hidden="true"></div>
+                <div class="visualizer-placeholder" id="visualizerPlaceholder">
+                  <div class="roll-preview"></div>
+                  <div class="keyboard-preview"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                  <div class="placeholder-caption">As notas reais aparecem aqui depois da conversão.</div>
                 </div>
+                <video class="video-player hidden" id="videoPlayer" controls preload="metadata" playsinline></video>
               </div>
-
-              <div class="legend">
-                <span><i class="legend-dot melody"></i> Melodia</span>
-                <span><i class="legend-dot bass"></i> Baixo</span>
-                <span class="legend-note">Animação demonstrativa</span>
-              </div>
+              <div class="legend"><span><i class="legend-dot melody"></i> Melodia / harmonia</span><span><i class="legend-dot bass"></i> Baixo</span></div>
             </section>
 
             <section class="panel progress-panel">
-              <div class="progress-header">
-                <div>
-                  <div class="section-kicker">PROCESSAMENTO</div>
-                  <h2 id="progressTitle">Etapas da conversão</h2>
-                </div>
-                <span class="progress-percent" id="progressPercent">0%</span>
-              </div>
+              <div class="progress-header"><div><div class="section-kicker">PROCESSAMENTO</div><h2 id="progressTitle">Etapas da conversão</h2></div><span class="progress-percent" id="progressPercent">0%</span></div>
               <div class="progress-track"><span id="progressBar"></span></div>
-              <div class="progress-message" id="progressMessage">Quando você iniciar, vamos mostrar o que está acontecendo em cada etapa.</div>
+              <div class="progress-message" id="progressMessage">Selecione uma música para começar.</div>
               <div class="steps" id="steps">
-                <div class="step" data-step="decode"><span class="step-icon">1</span><span><strong>Preparar áudio</strong><small>Decodificar MP3 e organizar o sinal</small></span><span class="step-status"></span></div>
-                <div class="step" data-step="melody"><span class="step-icon">2</span><span><strong>Estimar melodia</strong><small>Manter a melodia principal</small></span><span class="step-status"></span></div>
-                <div class="step" data-step="bass"><span class="step-icon">3</span><span><strong>Analisar graves</strong><small>Baixo e impactos de baixa frequência</small></span><span class="step-status"></span></div>
-                <div class="step" data-step="midi"><span class="step-icon">4</span><span><strong>Montar piano</strong><small>Organizar as notas em MIDI</small></span><span class="step-status"></span></div>
-                <div class="step" data-step="synth"><span class="step-icon">5</span><span><strong>Renderizar piano</strong><small>Grand Piano e volume final</small></span><span class="step-status"></span></div>
+                <div class="step" data-step="decode"><span class="step-icon">1</span><span><strong>Preparar áudio</strong><small>Decodificar e normalizar o sinal</small></span><span class="step-status"></span></div>
+                <div class="step" data-step="analysis"><span class="step-icon">2</span><span><strong>Análise polifônica</strong><small>Separar transientes e estimar notas</small></span><span class="step-status"></span></div>
+                <div class="step" data-step="midi"><span class="step-icon">3</span><span><strong>Montar piano</strong><small>Unir as notas em um único instrumento</small></span><span class="step-status"></span></div>
+                <div class="step" data-step="synth"><span class="step-icon">4</span><span><strong>Renderizar áudio</strong><small>Grand Piano em 48 kHz</small></span><span class="step-status"></span></div>
+                <div class="step" data-step="video"><span class="step-icon">5</span><span><strong>Gerar MP4</strong><small>Barras e teclas sincronizadas</small></span><span class="step-status"></span></div>
               </div>
               <div class="result-box hidden" id="resultBox">
-                <div class="result-title">Piano pronto</div>
+                <div class="result-title">Conversão pronta</div>
                 <div class="result-stats" id="resultStats"></div>
+                <a class="download-button video-download hidden" id="downloadVideo" href="#">Baixar vídeo · MP4 <span>↓</span></a>
                 <audio class="audio-player" id="audioPlayer" controls preload="none"></audio>
-                <a class="download-button audio-download" id="downloadAudio" href="#">Baixar áudio de piano · MP3 <span>↓</span></a>
+                <a class="download-button audio-download" id="downloadAudio" href="#">Baixar áudio · MP3 <span>↓</span></a>
                 <a class="download-button midi-download" id="downloadMidi" href="#">Baixar MIDI <span>↓</span></a>
               </div>
               <div class="error-box hidden" id="errorBox"></div>
@@ -197,10 +122,7 @@
           </section>
         </div>
 
-        <footer class="page-footer">
-          <span>Piano Studio · Processamento local</span>
-          <span>V0.3.1 · Piano renderizado</span>
-        </footer>
+        <footer class="page-footer"><span>Piano Studio · Processamento local</span><span>V0.4.0</span></footer>
       </div>
     </main>
   </div>
