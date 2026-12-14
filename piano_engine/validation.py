@@ -146,10 +146,13 @@ def validate_export_bundle(
 
     width = int(video_streams[0].get("width") or 0)
     height = int(video_streams[0].get("height") or 0)
-    if output_format == "9:16" and not (height > width):
-        raise RuntimeError("O MP4 não foi renderizado no formato vertical 9:16.")
-    if output_format == "16:9" and not (width > height):
-        raise RuntimeError("O MP4 não foi renderizado no formato horizontal 16:9.")
+    if width <= 0 or height <= 0:
+        raise RuntimeError("O MP4 não informou dimensões de vídeo válidas.")
+    ratio = width / height
+    if output_format == "9:16" and abs(ratio - (9 / 16)) > 0.01:
+        raise RuntimeError("O MP4 não respeita a proporção vertical 9:16.")
+    if output_format == "16:9" and abs(ratio - (16 / 9)) > 0.01:
+        raise RuntimeError("O MP4 não respeita a proporção horizontal 16:9.")
 
     return {
         "midi_notes": midi_report["notes"],
@@ -158,6 +161,7 @@ def validate_export_bundle(
         "mp4_duration": round(video_duration, 2),
         "video_width": width,
         "video_height": height,
+        "video_ratio": round(ratio, 4),
         "audio_peak_db": round(peak_db, 2),
         "audio_video_start_offset": round(sync_offset, 3),
     }
