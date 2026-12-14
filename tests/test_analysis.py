@@ -72,6 +72,24 @@ class PianoEngineTests(unittest.TestCase):
             self.assertIn(("hpss", 100), reports)
             self.assertIn(("tracking", 100), reports)
 
+    def test_vocal_profile_only_tracks_melodic_notes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            audio_path = Path(directory) / "vocal-profile.wav"
+            self.make_test_audio(audio_path)
+            result = analyze_audio(audio_path, profile="vocal")
+            detected = {event["midi"] for event in result["melody"]}
+            self.assertTrue({69, 72, 76}.intersection(detected))
+            self.assertEqual(result["bass"], [])
+
+    def test_bass_profile_only_tracks_low_notes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            audio_path = Path(directory) / "bass-profile.wav"
+            self.make_test_audio(audio_path)
+            result = analyze_audio(audio_path, profile="bass")
+            detected = {event["midi"] for event in result["bass"]}
+            self.assertTrue({45, 48}.intersection(detected))
+            self.assertEqual(result["melody"], [])
+
     def test_midi_places_all_notes_on_one_instrument_channel(self) -> None:
         melody = [
             {"midi": 69, "start": 0.20, "duration": 0.60, "velocity": 100},
