@@ -6,7 +6,10 @@ from pathlib import Path
 import mido
 
 
-def _merge_same_pitch(events: list[dict]) -> list[dict]:
+def _merge_same_pitch(
+    events: list[dict],
+    duration: float | None = None,
+) -> list[dict]:
     grouped: dict[int, list[dict]] = defaultdict(list)
     for event in events:
         grouped[int(event["midi"])].append(event)
@@ -17,7 +20,13 @@ def _merge_same_pitch(events: list[dict]) -> list[dict]:
         current: dict | None = None
         for item in items:
             start = max(0.0, float(item["start"]))
+            if duration is not None and start >= max(0.0, float(duration)):
+                continue
             end = start + max(0.09, float(item["duration"]))
+            if duration is not None:
+                end = min(end, max(0.0, float(duration)))
+            if end <= start:
+                continue
             if current and start <= current["end"] + 0.025:
                 current["end"] = max(current["end"], end)
                 current["velocity"] = max(current["velocity"], int(item.get("velocity", 88)))
@@ -43,7 +52,7 @@ def write_piano_midi(
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
 
-    events = _merge_same_pitch(list(melody) + list(bass))
+    events = _merge_same_pitch(list(melody) + list(bass), duration=duration)
     midi = mido.MidiFile(type=1, ticks_per_beat=480)
 
     tempo_track = mido.MidiTrack()

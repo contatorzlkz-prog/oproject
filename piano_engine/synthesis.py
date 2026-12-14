@@ -28,12 +28,29 @@ def find_fluidsynth(project_root: str | Path) -> Path:
     )
 
 
+def build_audio_filter(expected_duration: float | None = None) -> str:
+    filters: list[str] = []
+    if expected_duration is not None:
+        if expected_duration <= 0:
+            raise ValueError("A duração de referência precisa ser positiva.")
+        filters.extend([
+            f"atrim=end={expected_duration:.6f}",
+            "asetpts=PTS-STARTPTS",
+        ])
+    filters.extend([
+        "acompressor=threshold=0.12:ratio=2:attack=20:release=250:makeup=1.5",
+        "loudnorm=I=-14:TP=-1.0:LRA=11",
+    ])
+    return ",".join(filters)
+
+
 def render_piano_audio(
     midi_path: str | Path,
     output_mp3: str | Path,
     project_root: str | Path,
     ffmpeg_path: str | Path,
     progress: Callable[[str, int], None] | None = None,
+    expected_duration: float | None = None,
 ) -> Path:
     """Render the unified polyphonic piano MIDI with a high-quality SoundFont pass."""
     root = Path(project_root)
@@ -75,7 +92,8 @@ def render_piano_audio(
         normalize_command = [
             str(ffmpeg_path), "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
             "-i", str(temporary_wav),
-            "-af", "acompressor=threshold=0.12:ratio=2:attack=20:release=250:makeup=1.5,loudnorm=I=-14:TP=-1.0:LRA=11",
+            *(["-t", f"{expected_duration:.6f}"] if expected_duration is not None else []),
+            "-af", build_audio_filter(expected_duration),
             "-ar", "48000", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "224k",
             "-id3v2_version", "3", "-metadata", "title=Piano Studio - Grand Piano",
             str(output_file),

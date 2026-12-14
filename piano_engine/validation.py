@@ -71,7 +71,9 @@ def _frame_rate_value(value: object) -> float:
 
 
 def _check_duration(label: str, actual: float, expected: float) -> None:
-    tolerance = max(2.0, expected * 0.03)
+    # MP3 encoder padding is only milliseconds; a multi-second SoundFont tail
+    # must not be accepted as part of the original song.
+    tolerance = max(0.50, expected * 0.005)
     if actual <= 0 or abs(actual - expected) > tolerance:
         raise RuntimeError(
             f"A duração de {label} está fora do esperado "
@@ -96,22 +98,18 @@ def _check_audio_level(path: Path, ffmpeg_path: str | Path) -> float:
     return level
 
 
-def validate_export_bundle(
+def validate_audio_preview(
     midi_path: str | Path,
     audio_path: str | Path,
-    video_path: str | Path,
     ffmpeg_path: str | Path,
     ffprobe_path: str | Path,
     expected_duration: float,
-    output_format: str,
 ) -> dict:
-    """Block delivery unless MIDI, MP3 and MP4 are readable and consistent."""
+    """Validate MIDI and MP3 before spending time rendering the video."""
     midi_report = validate_midi_file(midi_path)
     audio_file = Path(audio_path)
-    video_file = Path(video_path)
-    for label, path in (("MP3", audio_file), ("MP4", video_file)):
-        if not path.is_file() or path.stat().st_size < 4096:
-            raise RuntimeError(f"O arquivo {label} está ausente ou incompleto.")
+    if not audio_file.is_file() or audio_file.stat().st_size < 4096:
+        raise RuntimeError("O arquivo MP3 está ausente ou incompleto.")
 
     audio_probe = _probe(audio_file, ffprobe_path)
     audio_streams = [
@@ -129,6 +127,32 @@ def validate_export_bundle(
     audio_duration = float(audio_probe.get("format", {}).get("duration") or 0.0)
     _check_duration("MP3", audio_duration, expected_duration)
     peak_db = _check_audio_level(audio_file, ffmpeg_path)
+    return {
+        "midi_notes": midi_report["notes"],
+        "midi_tracks": midi_report["tracks"],
+        "mp3_duration": round(audio_duration, 2),
+        "audio_peak_db": round(peak_db, 2),
+        "audio_sample_rate": audio_sample_rate,
+        "audio_channels": audio_channels,
+    }
+
+
+def validate_export_bundle(
+    midi_path: str | Path,
+    audio_path: str | Path,
+    video_path: str | Path,
+    ffmpeg_path: str | Path,
+    ffprobe_path: str | Path,
+    expected_duration: float,
+    output_format: str,
+) -> dict:
+    """Validate the previously checked MP3 preview and its MP4 video."""
+    audio_report = validate_audio_preview(
+        midi_path, audio_path, ffmpeg_path, ffprobe_path, expected_duration
+    )
+    video_file = Path(video_path)
+    if not video_file.is_file() or video_file.stat().st_size < 4096:
+        raise RuntimeError("O arquivo MP4 está ausente ou incompleto.")
 
     video_probe = _probe(video_file, ffprobe_path)
     video_streams = [
@@ -189,16 +213,11 @@ def validate_export_bundle(
         )
 
     return {
-        "midi_notes": midi_report["notes"],
-        "midi_tracks": midi_report["tracks"],
-        "mp3_duration": round(audio_duration, 2),
+        **audio_report,
         "mp4_duration": round(video_duration, 2),
         "video_width": width,
         "video_height": height,
         "video_ratio": round(ratio, 4),
-        "audio_peak_db": round(peak_db, 2),
-        "audio_sample_rate": audio_sample_rate,
-        "audio_channels": audio_channels,
         "video_audio_sample_rate": video_audio_rate,
         "video_audio_channels": video_audio_channels,
         "video_frame_rate": round(frame_rate, 3),
