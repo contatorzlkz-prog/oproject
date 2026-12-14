@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Piano Studio V0.5.4 - Inicializador
+title Piano Studio V0.5.5 - Inicializador
 
 echo.
-echo  PIANO STUDIO ^| V0.5.4
+echo  PIANO STUDIO ^| V0.5.5
 echo  Engine propria de audio - sem downloads de modelos neurais
 echo.
 
@@ -98,7 +98,7 @@ echo [5/6] Preparando FluidSynth e Grand Piano...
 powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\setup_audio.ps1"
 if errorlevel 1 goto :fail
 
-echo [6/6] Iniciando Piano Studio V0.5.4...
+echo [6/6] Iniciando Piano Studio V0.5.5...
 echo Endereco local: http://127.0.0.1:8765
 echo Feche esta janela para encerrar o aplicativo.
 echo.

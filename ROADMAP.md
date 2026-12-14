@@ -20,19 +20,11 @@
 - [x] Visualizador com barras descendentes e teclado sincronizado.
 - [x] MP4 vertical 9:16 e horizontal 16:9.
 
-## V0.5.0 — Qualidade automática
-- [x] Separação local em voz, bateria, baixo e acompanhamento.
-- [x] Detecção neural de notas em cada parte melódica/instrumental.
-- [x] Correção por evidências: filtrar notas duvidosas e ajustar início/fim.
-- [x] Combinação das fontes em uma única execução de piano e remoção de duplicações evidentes.
-- [x] Detecção da bateria como referência rítmica, sem torná-la notas de piano.
-- [x] Conferência de MIDI, MP3, MP4, duração, codecs, sincronização, 48 kHz estéreo, resolução e 30 fps.
-- [x] Separação ajustada para priorizar qualidade, com seis deslocamentos e 40% de sobreposição.
-- [x] Fusão entre faixas com comparação de tempo e sobreposição para eliminar duplicatas sem engolir repetições da mesma fonte.
-- [x] Dinâmica de notas recuperadas protegida contra associação com outro pitch.
-- [x] Bloqueio de arquivos parciais ou reprovados na conferência.
-- [x] Visualizador MP4 revisado: barras alinhadas às teclas, 88 teclas, 30 fps e menos poluição visual.
-- [ ] Validar a qualidade musical e o tempo de processamento em diferentes músicas no Windows.
+## V0.5.0 — Primeira tentativa de qualidade automática (descontinuada)
+- [x] Integração experimental de separação e detecção baseadas em modelos externos.
+- [x] Identificação de problemas de instalação, dependências e tempo de inicialização.
+- [x] Decisão de remover a cadeia neural em favor de uma engine DSP própria na V0.5.4.
+- [ ] A separação neural não faz parte da versão atual e não deve ser apresentada como recurso disponível.
 
 ## V0.5.1 — Correções e polimento
 - [x] Resolver o conflito entre NumPy 1.26.4 e Audio Separator 0.49.1.
@@ -69,6 +61,15 @@
 - [x] Limpar caches e pacotes neurais antigos durante a atualização.
 - [x] Mostrar na interface que a análise é DSP própria e não separação neural.
 - [ ] Validar a qualidade musical com músicas reais em diferentes estilos e gravações no Windows.
+
+## V0.5.5 — Detecção e continuidade
+- [x] Cobrir as notas médias G3-B3 que ficavam fora da faixa principal.
+- [x] Estender a detecção grave de A1 até E1.
+- [x] Reduzir o limite mínimo de duração para preservar notas melódicas rápidas.
+- [x] Ajustar o filtro relativo para preservar notas de acordes com dinâmica desigual.
+- [x] Considerar as notas ativas do quadro anterior para estabilizar acordes sustentados.
+- [x] Incluir confiança relativa por evento e testes de registro médio, baixo e notas curtas.
+- [ ] Avaliar transcrições auditivamente em músicas reais; testes sintéticos não comprovam precisão universal.
 
 ## V0.6 — Interface e fluxo
 - [ ] Dividir a conversão em etapas claras e progressivas.

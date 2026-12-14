@@ -46,6 +46,70 @@ class PianoEngineTests(unittest.TestCase):
             output.setframerate(sample_rate)
             output.writeframes(pcm.tobytes())
 
+    def make_notes_audio(
+        self,
+        destination: Path,
+        notes: list[tuple[int, float, float, float]],
+        duration: float = 1.8,
+    ) -> None:
+        sample_rate = 11025
+        times = np.arange(int(sample_rate * duration), dtype=np.float32) / sample_rate
+        signal = np.zeros_like(times)
+        for note, start, end, amplitude in notes:
+            frequency = 440.0 * (2.0 ** ((note - 69) / 12.0))
+            active = (times >= start) & (times < end)
+            local = times[active] - start
+            envelope = (
+                np.minimum(1.0, local / 0.012)
+                * np.minimum(1.0, (end - times[active]) / 0.025)
+            )
+            tone = sum(
+                np.sin(2 * np.pi * frequency * harmonic * local)
+                / (harmonic ** 1.2)
+                for harmonic in range(1, 6)
+            )
+            signal[active] += amplitude * envelope * tone
+
+        pcm = (np.clip(signal, -1.0, 1.0) * 32767).astype("<i2")
+        with wave.open(str(destination), "wb") as output:
+            output.setnchannels(1)
+            output.setsampwidth(2)
+            output.setframerate(sample_rate)
+            output.writeframes(pcm.tobytes())
+
+    def test_full_profile_covers_lower_midrange_and_deeper_bass(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            audio_path = Path(directory) / "midrange.wav"
+            self.make_notes_audio(
+                audio_path,
+                [
+                    (55, 0.35, 1.25, 0.22),  # G3
+                    (57, 0.35, 1.25, 0.20),  # A3
+                    (41, 0.35, 1.25, 0.28),  # F2
+                ],
+            )
+            result = analyze_audio(audio_path)
+            upper = {event["midi"] for event in result["melody"]}
+            lower = {event["midi"] for event in result["bass"]}
+            self.assertTrue({55, 57}.issubset(upper))
+            self.assertIn(41, lower)
+
+    def test_short_melodic_notes_are_not_removed_by_long_duration_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            audio_path = Path(directory) / "short-notes.wav"
+            self.make_notes_audio(
+                audio_path,
+                [
+                    (74, 0.30, 0.415, 0.28),
+                    (76, 0.58, 0.695, 0.26),
+                ],
+                duration=1.2,
+            )
+            result = analyze_audio(audio_path)
+            detected = {event["midi"] for event in result["melody"]}
+            self.assertTrue({74, 76}.issubset(detected))
+            self.assertTrue(all(0.0 <= event["confidence"] <= 1.0 for event in result["melody"]))
+
     def test_polyphonic_melody_and_bass_overlap(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             audio_path = Path(directory) / "chord.wav"
@@ -72,6 +136,7 @@ class PianoEngineTests(unittest.TestCase):
             self.assertIn("native mixed-audio", result["method"])
             self.assertIn(("hpss", 100), reports)
             self.assertIn(("tracking", 100), reports)
+            self.assertTrue(all(0.0 <= event["confidence"] <= 1.0 for event in melody + bass))
 
     def test_vocal_profile_only_tracks_melodic_notes(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

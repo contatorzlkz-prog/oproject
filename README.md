@@ -2,7 +2,7 @@
 
 Aplicativo local que converte músicas MP3/WAV em uma interpretação de Grand Piano e exporta MIDI, MP3 e MP4 sincronizado.
 
-## V0.5.4 — Engine própria
+## V0.5.5 — Engine própria: detecção e continuidade aprimoradas
 
 A conversão não depende mais de modelos neurais pré-treinados. O Piano Studio analisa a mixagem original com uma engine própria de processamento digital de sinais (DSP).
 
@@ -10,6 +10,10 @@ A conversão não depende mais de modelos neurais pré-treinados. O Piano Studio
 - Separa componentes harmônicos e transientes com HPSS e filtros de mediana.
 - Calcula saliência de notas a partir da fundamental e de seus harmônicos.
 - Rastreia melodia, notas de acompanhamento, acordes e baixo simultaneamente.
+- Cobre o registro médio (G3-B3) e estende a análise de baixo até E1.
+- Usa continuidade entre quadros para reduzir oscilações em notas sustentadas.
+- Aceita notas melódicas curtas a partir de aproximadamente 85 ms e reduz o corte relativo para preservar vozes menos intensas.
+- Registra uma estimativa relativa de confiança por nota para diagnóstico e etapas futuras.
 - Detecta ataques/transientes rítmicos sem convertê-los automaticamente em notas de piano.
 - Converte os eventos detectados em uma única execução MIDI de Grand Piano.
 - Renderiza MP3 e MP4 vertical 9:16 ou horizontal 16:9.
@@ -27,7 +31,7 @@ O inicializador remove essas dependências e os caches antigos `.tools/demucs`, 
 
 ### Como a engine funciona
 
-O áudio original é decodificado para mono em 11.025 Hz para a etapa de análise. Um espectrograma de 4.096 amostras com avanço de 256 amostras descreve a energia ao longo do tempo. A etapa HPSS usa persistência temporal para destacar harmônicos e filtros ao longo da frequência para reduzir transientes. A seguir, a engine compara a energia das fundamentais e dos harmônicos esperados de cada nota MIDI, seleciona candidatos polifônicos e transforma sequências estáveis em eventos com início, duração e velocity.
+O áudio original é decodificado para mono em 11.025 Hz para a etapa de análise. Um espectrograma de 4.096 amostras com avanço de 256 amostras descreve a energia ao longo do tempo. A etapa HPSS usa persistência temporal para destacar harmônicos e filtros ao longo da frequência para reduzir transientes. A seguir, a engine compara a energia das fundamentais e dos harmônicos esperados de cada nota MIDI, seleciona candidatos polifônicos, aplica continuidade temporal entre quadros e transforma sequências estáveis em eventos com início, duração, velocity e confiança relativa.
 
 A análise é nossa e roda localmente com NumPy e SciPy. Não usa API paga nem baixa arquivos de modelos. As bibliotecas básicas, FFmpeg, FluidSynth e o SoundFont continuam sendo dependências de execução.
 
@@ -73,4 +77,4 @@ Os testes sintéticos verificam detecção polifônica de acordes e baixo simult
 - **V0.6:** reorganização da interface em etapas, animações discretas e escolha de saída MP3/MP4/MIDI/WAV.
 - **V0.7:** auditoria dos sistemas, avaliação com diferentes estilos e priorização das correções restantes.
 
-Versão atual: `0.5.4`.
+Versão atual: `0.5.5`.

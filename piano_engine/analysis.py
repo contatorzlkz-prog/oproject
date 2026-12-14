@@ -167,6 +167,7 @@ def _select_frame_notes(
     high_note: int,
     maximum: int,
     relative_floor: float,
+    previous_notes: set[int] | None = None,
 ) -> tuple[set[int], dict[int, float]]:
     start = low_note - int(notes[0])
     end = high_note - int(notes[0]) + 1
@@ -181,6 +182,13 @@ def _select_frame_notes(
     rank_scores = local_scores * np.power(
         np.maximum(local_fundamentals / maximum_fundamental, 1e-5), 0.30
     )
+    # A small continuity bonus stabilizes sustained chord tones when their
+    # spectral ranking fluctuates slightly between adjacent analysis frames.
+    if previous_notes:
+        for previous_note in previous_notes:
+            previous_index = previous_note - low_note
+            if 0 <= previous_index < rank_scores.size:
+                rank_scores[previous_index] *= 1.08
     order = np.argsort(rank_scores)[::-1]
     maximum_score = float(rank_scores[order[0]])
     chosen: list[int] = []
@@ -192,7 +200,7 @@ def _select_frame_notes(
         if score < maximum_score * relative_floor:
             break
         fundamental = float(local_fundamentals[index])
-        if fundamental < maximum_fundamental * 0.10:
+        if fundamental < maximum_fundamental * 0.06:
             continue
         note = low_note + int(index)
         if any(abs(note - existing) <= 1 for existing in chosen):
@@ -271,6 +279,7 @@ def _frames_to_events(
                 "start": round(start, 3),
                 "duration": round(end - start, 3),
                 "velocity": velocity,
+                "confidence": round(float(np.clip(strength, 0.0, 1.0)), 3),
             })
 
     events.sort(key=lambda event: (event["start"], event["midi"]))
@@ -282,17 +291,19 @@ def analyze_audio(
     progress: ProgressCallback | None = None,
     profile: str = "full",
 ) -> dict:
-    """Estimate piano notes from one isolated stem.
+    """Estimate polyphonic piano notes directly from a mono audio mix.
 
-    Profiles deliberately separate the roles of vocal melody, accompaniment
-    and bass. The full profile remains available for compatibility and tests.
+    The default profile tracks upper harmony and bass simultaneously. Optional
+    profiles remain available for focused analyses of already isolated audio.
     """
     profiles = {
         "full": {
-            "melody": (60, 88, 3, 0.52),
-            "bass": (33, 54, 2, 0.50),
-            "melody_duration": 0.13,
-            "bass_duration": 0.17,
+            # Cover the lower accompaniment register instead of leaving a
+            # C3-B3 gap, while retaining separate bass and upper-voice limits.
+            "melody": (55, 88, 4, 0.40),
+            "bass": (28, 54, 2, 0.40),
+            "melody_duration": 0.085,
+            "bass_duration": 0.10,
         },
         "vocal": {
             "melody": (50, 90, 3, 0.45),
@@ -347,6 +358,8 @@ def analyze_audio(
     bass_frames: list[set[int]] = []
     melody_strengths: list[dict[int, float]] = []
     bass_strengths: list[dict[int, float]] = []
+    previous_melody: set[int] = set()
+    previous_bass: set[int] = set()
     last_percent = -1
     melody_config = settings["melody"]
     bass_config = settings["bass"]
@@ -359,6 +372,7 @@ def analyze_audio(
                 high_note=melody_config[1],
                 maximum=melody_config[2],
                 relative_floor=melody_config[3],
+                previous_notes=previous_melody,
             )
         else:
             melody, melody_strength = set(), {}
@@ -370,6 +384,7 @@ def analyze_audio(
                 high_note=bass_config[1],
                 maximum=bass_config[2],
                 relative_floor=bass_config[3],
+                previous_notes=previous_bass,
             )
         else:
             bass, bass_strength = set(), {}
@@ -391,6 +406,8 @@ def analyze_audio(
                             melody_strength.pop(upper_note, None)
                             break
 
+        previous_melody = set(melody)
+        previous_bass = set(bass)
         melody_frames.append(melody)
         bass_frames.append(bass)
         melody_strengths.append(melody_strength)
