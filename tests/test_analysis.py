@@ -138,6 +138,62 @@ class PianoEngineTests(unittest.TestCase):
             self.assertIn(("tracking", 100), reports)
             self.assertTrue(all(0.0 <= event["confidence"] <= 1.0 for event in melody + bass))
 
+    def test_single_vocal_like_harmonic_stack_does_not_become_a_chord(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            audio_path = Path(directory) / "vocal-harmonics.wav"
+            sample_rate = 11025
+            times = np.arange(int(sample_rate * 2.0), dtype=np.float32) / sample_rate
+            signal = np.zeros_like(times)
+            active = (times >= 0.30) & (times < 1.70)
+            local = times[active] - 0.30
+            # A single A3-like source whose upper partials are stronger than
+            # F0, as commonly happens with vocal formants.
+            amplitudes = (0.16, 0.22, 0.19, 0.13, 0.08, 0.05)
+            voice = sum(
+                amplitude * np.sin(2 * np.pi * 220.0 * harmonic * local)
+                for harmonic, amplitude in enumerate(amplitudes, start=1)
+            )
+            envelope = np.minimum(1.0, local / 0.05) * np.minimum(
+                1.0, (1.40 - local) / 0.12
+            )
+            signal[active] = voice * envelope
+            pcm = (np.clip(signal, -1.0, 1.0) * 32767).astype("<i2")
+            with wave.open(str(audio_path), "wb") as output:
+                output.setnchannels(1)
+                output.setsampwidth(2)
+                output.setframerate(sample_rate)
+                output.writeframes(pcm.tobytes())
+
+            result = analyze_audio(audio_path)
+            middle_notes = {
+                event["midi"]
+                for event in result["melody"]
+                if event["start"] < 1.45
+                and event["start"] + event["duration"] > 0.45
+            }
+            self.assertLessEqual(
+                len(middle_notes), 1,
+                f"One harmonic source produced false simultaneous notes: {middle_notes}",
+            )
+            self.assertIn(57, middle_notes)
+
+    def test_independent_octave_note_survives_harmonic_suppression(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            audio_path = Path(directory) / "independent-octave.wav"
+            self.make_notes_audio(
+                audio_path,
+                [
+                    (57, 0.30, 1.40, 0.08),
+                    (69, 0.30, 1.40, 0.32),
+                    (72, 0.30, 1.40, 0.22),
+                    (76, 0.30, 1.40, 0.20),
+                ],
+            )
+            result = analyze_audio(audio_path)
+            detected = {event["midi"] for event in result["melody"]}
+            self.assertIn(69, detected)
+            self.assertTrue({72, 76}.issubset(detected))
+
     def test_vocal_profile_only_tracks_melodic_notes(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             audio_path = Path(directory) / "vocal-profile.wav"
