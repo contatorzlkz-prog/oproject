@@ -126,6 +126,22 @@ class HarmonicFoundationTests(unittest.TestCase):
         self.assertEqual(metrics["filtered_melody_notes"], 1)
         self.assertEqual(metrics["filtered_bass_notes"], 1)
 
+    def test_upper_voice_chord_stack_without_low_register_support_is_not_a_base(self) -> None:
+        notes = np.arange(28, 93)
+        scores = np.zeros((150, len(notes)), dtype=np.float32)
+        # Even a complete upper-register triad should not create an invented
+        # left-hand foundation when no independent low-register support exists.
+        for note, amplitude in ((60, 1.0), (64, 0.95), (67, 0.90)):
+            scores[:, note - int(notes[0])] = amplitude
+        harmony = analyze_harmony(
+            scores,
+            notes,
+            hop_seconds=256 / 11025,
+            duration=3.5,
+        )
+        self.assertEqual(harmony["chords"], [])
+        self.assertIsNone(harmony["key"])
+
     def test_no_chord_evidence_does_not_invent_a_progression(self) -> None:
         notes = np.arange(28, 93)
         scores = np.zeros((120, len(notes)), dtype=np.float32)
