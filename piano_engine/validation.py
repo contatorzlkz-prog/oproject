@@ -1,0 +1,149 @@
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from collections import defaultdict
+from pathlib import Path
+
+
+def validate_midi_file(path: str | Path) -> dict:
+    import mido
+
+    midi_path = Path(path)
+    if not midi_path.is_file() or midi_path.stat().st_size < 64:
+        raise RuntimeError("O arquivo MIDI não foi criado corretamente.")
+
+    try:
+        midi = mido.MidiFile(midi_path)
+    except Exception as exc:
+        raise RuntimeError(f"O MIDI gerado não pode ser lido: {exc}") from exc
+
+    active: dict[tuple[int, int], int] = defaultdict(int)
+    note_on_count = 0
+    note_off_count = 0
+    for track in midi.tracks:
+        for message in track:
+            if message.type == "note_on" and message.velocity > 0:
+                key = (int(message.channel), int(message.note))
+                active[key] += 1
+                note_on_count += 1
+            elif message.type == "note_off" or (
+                message.type == "note_on" and message.velocity == 0
+            ):
+                key = (int(message.channel), int(message.note))
+                if active[key] <= 0:
+                    raise RuntimeError("O MIDI contém uma nota encerrada sem início correspondente.")
+                active[key] -= 1
+                note_off_count += 1
+
+    if note_on_count == 0:
+        raise RuntimeError("O MIDI foi exportado sem notas.")
+    if any(count != 0 for count in active.values()) or note_on_count != note_off_count:
+        raise RuntimeError("O MIDI contém notas sem encerramento.")
+    return {"notes": note_on_count, "tracks": len(midi.tracks)}
+
+
+def _probe(path: Path, ffprobe_path: str | Path) -> dict:
+    command = [
+        str(ffprobe_path), "-v", "error",
+        "-show_entries",
+        "format=duration:stream=codec_type,codec_name,duration,width,height,sample_rate,channels",
+        "-of", "json", str(path),
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=90, check=False)
+    if result.returncode != 0:
+        detail = (result.stderr or "O FFprobe não conseguiu ler o arquivo.").strip()
+        raise RuntimeError(detail[-900:])
+    try:
+        return json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("O FFprobe retornou dados inválidos.") from exc
+
+
+def _check_duration(label: str, actual: float, expected: float) -> None:
+    tolerance = max(2.0, expected * 0.03)
+    if actual <= 0 or abs(actual - expected) > tolerance:
+        raise RuntimeError(
+            f"A duração de {label} está fora do esperado "
+            f"({actual:.2f}s; música original {expected:.2f}s)."
+        )
+
+
+def _check_audio_level(path: Path, ffmpeg_path: str | Path) -> float:
+    command = [
+        str(ffmpeg_path), "-hide_banner", "-nostdin", "-i", str(path),
+        "-af", "volumedetect", "-f", "null", "-",
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=240, check=False)
+    report = (result.stderr or "") + "\n" + (result.stdout or "")
+    match = re.search(r"max_volume:\s*(-?inf|[-+]?\d+(?:\.\d+)?)\s*dB", report, re.IGNORECASE)
+    if result.returncode != 0 or not match:
+        raise RuntimeError("Não foi possível verificar o nível de áudio do MP3 exportado.")
+    raw_value = match.group(1).lower()
+    level = float("-inf") if raw_value == "-inf" else float(raw_value)
+    if level < -60.0:
+        raise RuntimeError("O MP3 exportado está praticamente silencioso.")
+    return level
+
+
+def validate_export_bundle(
+    midi_path: str | Path,
+    audio_path: str | Path,
+    video_path: str | Path,
+    ffmpeg_path: str | Path,
+    ffprobe_path: str | Path,
+    expected_duration: float,
+    output_format: str,
+) -> dict:
+    """Block delivery unless MIDI, MP3 and MP4 are readable and consistent."""
+    midi_report = validate_midi_file(midi_path)
+    audio_file = Path(audio_path)
+    video_file = Path(video_path)
+    for label, path in (("MP3", audio_file), ("MP4", video_file)):
+        if not path.is_file() or path.stat().st_size < 4096:
+            raise RuntimeError(f"O arquivo {label} está ausente ou incompleto.")
+
+    audio_probe = _probe(audio_file, ffprobe_path)
+    audio_streams = [
+        stream for stream in audio_probe.get("streams", [])
+        if stream.get("codec_type") == "audio"
+    ]
+    if not audio_streams or audio_streams[0].get("codec_name") != "mp3":
+        raise RuntimeError("O arquivo de áudio não contém uma faixa MP3 válida.")
+    audio_duration = float(audio_probe.get("format", {}).get("duration") or 0.0)
+    _check_duration("MP3", audio_duration, expected_duration)
+    peak_db = _check_audio_level(audio_file, ffmpeg_path)
+
+    video_probe = _probe(video_file, ffprobe_path)
+    video_streams = [
+        stream for stream in video_probe.get("streams", [])
+        if stream.get("codec_type") == "video"
+    ]
+    video_audio_streams = [
+        stream for stream in video_probe.get("streams", [])
+        if stream.get("codec_type") == "audio"
+    ]
+    if not video_streams or video_streams[0].get("codec_name") != "h264":
+        raise RuntimeError("O MP4 não contém uma faixa de vídeo H.264 válida.")
+    if not video_audio_streams or video_audio_streams[0].get("codec_name") != "aac":
+        raise RuntimeError("O MP4 está sem áudio AAC sincronizado.")
+    video_duration = float(video_probe.get("format", {}).get("duration") or 0.0)
+    _check_duration("MP4", video_duration, expected_duration)
+
+    width = int(video_streams[0].get("width") or 0)
+    height = int(video_streams[0].get("height") or 0)
+    if output_format == "9:16" and not (height > width):
+        raise RuntimeError("O MP4 não foi renderizado no formato vertical 9:16.")
+    if output_format == "16:9" and not (width > height):
+        raise RuntimeError("O MP4 não foi renderizado no formato horizontal 16:9.")
+
+    return {
+        "midi_notes": midi_report["notes"],
+        "midi_tracks": midi_report["tracks"],
+        "mp3_duration": round(audio_duration, 2),
+        "mp4_duration": round(video_duration, 2),
+        "video_width": width,
+        "video_height": height,
+        "audio_peak_db": round(peak_db, 2),
+    }
