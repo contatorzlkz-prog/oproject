@@ -34,6 +34,11 @@ def update_job(job_id: str, **changes: Any) -> None:
             JOBS[job_id].update(changes)
 
 
+def validate_job_id(job_id: str) -> None:
+    allowed = set("0123456789abcdef")
+    if len(job_id) != 12 or any(character not in allowed for character in job_id):
+        raise HTTPException(status_code=404, detail="Trabalho não encontrado.")
+
 def get_job_snapshot(job_id: str) -> dict[str, Any] | None:
     with JOBS_LOCK:
         job = JOBS.get(job_id)
@@ -189,6 +194,7 @@ async def create_job(
 
 @app.get("/api/jobs/{job_id}")
 def read_job(job_id: str) -> dict[str, Any]:
+    validate_job_id(job_id)
     job = get_job_snapshot(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Trabalho não encontrado.")
@@ -197,6 +203,7 @@ def read_job(job_id: str) -> dict[str, Any]:
 
 @app.get("/api/jobs/{job_id}/midi")
 def download_midi(job_id: str) -> FileResponse:
+    validate_job_id(job_id)
     job = get_job_snapshot(job_id)
     midi_path = DATA_DIR / job_id / "piano-draft.mid"
     if not job or job.get("status") != "completed" or not midi_path.exists():

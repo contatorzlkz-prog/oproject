@@ -114,7 +114,7 @@ h1 { font-size: clamp(25px, 2.5vw, 34px); letter-spacing: -1.3px; font-weight: 6
 .fall-note.blue { background: #69b6e8; }
 .fall-note.green { background: #a6e94d; }
 .fall-note b { font-size: 7px; }
-@keyframes note-fall { from { transform: translateY(-5%); } to { transform: translateY(530%); } }
+@keyframes note-fall { from { top: -30%; } to { top: 108%; } }
 .keyboard { height: 27%; min-height: 45px; flex: 0 0 27%; display: flex; background: #e8e9e4; border-top: 2px solid #8a5557; position: relative; z-index: 3; }
 .white-key { position: relative; flex: 1; border-right: 1px solid #9ba1a4; background: var(--white-key); color: #2a3035; display: flex; justify-content: center; align-items: end; padding-bottom: 3px; font-size: 6px; }
 .white-key.active-blue { background: #77bce8; }
