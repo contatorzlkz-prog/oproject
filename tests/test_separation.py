@@ -93,9 +93,9 @@ class SeparationTests(unittest.TestCase):
                     output_dir=root / "stems",
                     model_dir=root / "models",
                 )
+                self.assertTrue(all(path.is_file() for path in stems.values()))
 
         self.assertEqual(set(stems), {"vocals", "drums", "bass", "other"})
-        self.assertTrue(all(path.is_file() for path in stems.values()))
         settings = FakeSeparator.instances[0].kwargs
         self.assertEqual(settings["model"], "htdemucs_ft")
         self.assertEqual(settings["device"], "cpu")
