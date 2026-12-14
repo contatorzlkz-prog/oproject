@@ -84,7 +84,7 @@ def _build_pitch_salience(
     whitened = harmonic / np.power(np.maximum(local_floor + mean_floor, 1e-7), 0.65)
     del local_floor, mean_floor
 
-    low_note, high_note = 33, 88
+    low_note, high_note = 28, 92
     notes = np.arange(low_note, high_note + 1)
     fundamentals_hz = 440.0 * (2.0 ** ((notes - 69) / 12.0))
     weights = (1.0, 0.55, 0.32, 0.19, 0.12)
@@ -232,19 +232,51 @@ def _frames_to_events(
     return events
 
 
-def analyze_audio(path: str | Path, progress: ProgressCallback | None = None) -> dict:
-    """High-resolution polyphonic note estimation for a piano arrangement.
+def analyze_audio(
+    path: str | Path,
+    progress: ProgressCallback | None = None,
+    profile: str = "full",
+) -> dict:
+    """Estimate piano notes from one isolated stem.
 
-    The harmonic/percussive median stage reduces drums and transient noise. The
-    pitch tracker then follows up to three upper-register notes plus two bass
-    notes per frame, allowing melody, harmony and bass to overlap. This is not
-    source separation: voice and instruments can still share the same spectrum.
+    Profiles deliberately separate the roles of vocal melody, accompaniment
+    and bass. The full profile remains available for compatibility and tests.
     """
+    profiles = {
+        "full": {
+            "melody": (60, 88, 3, 0.52),
+            "bass": (33, 54, 2, 0.50),
+            "melody_duration": 0.13,
+            "bass_duration": 0.17,
+        },
+        "vocal": {
+            "melody": (50, 90, 3, 0.45),
+            "bass": None,
+            "melody_duration": 0.10,
+            "bass_duration": 0.17,
+        },
+        "other": {
+            "melody": (48, 88, 4, 0.40),
+            "bass": (34, 60, 3, 0.42),
+            "melody_duration": 0.105,
+            "bass_duration": 0.13,
+        },
+        "bass": {
+            "melody": None,
+            "bass": (28, 62, 3, 0.40),
+            "melody_duration": 0.13,
+            "bass_duration": 0.12,
+        },
+    }
+    if profile not in profiles:
+        raise ValueError(f"Perfil de análise desconhecido: {profile}")
+
+    settings = profiles[profile]
     samples, sample_rate = _read_mono_pcm(path)
     if sample_rate > 16000:
-        raise ValueError("A V0.4 espera o áudio preparado em 11025 Hz.")
+        raise ValueError("O áudio precisa estar preparado em 11025 Hz.")
     if len(samples) < 4096:
-        raise ValueError("A música é curta demais para analisar.")
+        raise ValueError("A faixa separada é curta demais para analisar.")
 
     fft_size = 4096
     hop = 256
@@ -257,8 +289,10 @@ def analyze_audio(path: str | Path, progress: ProgressCallback | None = None) ->
 
     harmonic = _harmonic_component(magnitude, progress)
     del magnitude
-    scores, fundamentals, notes = _build_pitch_salience(harmonic, sample_rate, fft_size, progress)
-    low_energy = np.mean(harmonic[:70, :] ** 2, axis=0) if harmonic.size else np.array([])
+    scores, fundamentals, notes = _build_pitch_salience(
+        harmonic, sample_rate, fft_size, progress
+    )
+    low_energy = np.mean(harmonic[:90, :] ** 2, axis=0) if harmonic.size else np.array([])
     del harmonic
 
     frame_count = scores.shape[0]
@@ -267,29 +301,49 @@ def analyze_audio(path: str | Path, progress: ProgressCallback | None = None) ->
     melody_strengths: list[dict[int, float]] = []
     bass_strengths: list[dict[int, float]] = []
     last_percent = -1
+    melody_config = settings["melody"]
+    bass_config = settings["bass"]
 
     for frame_index in range(frame_count):
-        melody, melody_strength = _select_frame_notes(
-            scores[frame_index], fundamentals[frame_index], notes,
-            low_note=60, high_note=88, maximum=3, relative_floor=0.52,
-        )
-        bass, bass_strength = _select_frame_notes(
-            scores[frame_index], fundamentals[frame_index], notes,
-            low_note=33, high_note=54, maximum=2, relative_floor=0.50,
-        )
-        # Suppress upper partials of selected bass notes when their own
-        # fundamental is much weaker than the corresponding low-note root.
-        harmonic_intervals = (12, 19, 24, 28, 31, 34, 36, 38, 40)
-        for upper_note in list(melody):
-            for bass_note in bass:
-                difference = upper_note - bass_note
-                if difference in harmonic_intervals:
-                    upper_strength = float(fundamentals[frame_index, upper_note - int(notes[0])])
-                    bass_strength_raw = float(fundamentals[frame_index, bass_note - int(notes[0])])
-                    if upper_strength < bass_strength_raw * 0.55:
-                        melody.remove(upper_note)
-                        melody_strength.pop(upper_note, None)
-                        break
+        if melody_config is not None:
+            melody, melody_strength = _select_frame_notes(
+                scores[frame_index], fundamentals[frame_index], notes,
+                low_note=melody_config[0],
+                high_note=melody_config[1],
+                maximum=melody_config[2],
+                relative_floor=melody_config[3],
+            )
+        else:
+            melody, melody_strength = set(), {}
+
+        if bass_config is not None:
+            bass, bass_strength = _select_frame_notes(
+                scores[frame_index], fundamentals[frame_index], notes,
+                low_note=bass_config[0],
+                high_note=bass_config[1],
+                maximum=bass_config[2],
+                relative_floor=bass_config[3],
+            )
+        else:
+            bass, bass_strength = set(), {}
+
+        if melody and bass:
+            harmonic_intervals = (12, 19, 24, 28, 31, 34, 36, 38, 40)
+            for upper_note in list(melody):
+                for bass_note in bass:
+                    difference = upper_note - bass_note
+                    if difference in harmonic_intervals:
+                        upper_strength = float(
+                            fundamentals[frame_index, upper_note - int(notes[0])]
+                        )
+                        bass_strength_raw = float(
+                            fundamentals[frame_index, bass_note - int(notes[0])]
+                        )
+                        if upper_strength < bass_strength_raw * 0.48:
+                            melody.remove(upper_note)
+                            melody_strength.pop(upper_note, None)
+                            break
+
         melody_frames.append(melody)
         bass_frames.append(bass)
         melody_strengths.append(melody_strength)
@@ -301,43 +355,99 @@ def analyze_audio(path: str | Path, progress: ProgressCallback | None = None) ->
 
     del scores, fundamentals
     melody = _frames_to_events(
-        melody_frames, melody_strengths, hop_seconds,
-        minimum_duration=0.13, onset_correction=0.11,
-        release_correction=0.06, velocity_base=76,
-    )
+        melody_frames,
+        melody_strengths,
+        hop_seconds,
+        minimum_duration=settings["melody_duration"],
+        onset_correction=0.075,
+        release_correction=0.045,
+        velocity_base=77 if profile == "vocal" else 73,
+    ) if melody_config is not None else []
     bass = _frames_to_events(
-        bass_frames, bass_strengths, hop_seconds,
-        minimum_duration=0.17, onset_correction=0.11,
-        release_correction=0.07, velocity_base=68,
-    )
+        bass_frames,
+        bass_strengths,
+        hop_seconds,
+        minimum_duration=settings["bass_duration"],
+        onset_correction=0.065,
+        release_correction=0.055,
+        velocity_base=70,
+    ) if bass_config is not None else []
 
     impacts: list[float] = []
-    # Keep a light low-frequency onset map for future rhythm alignment.
     if len(low_energy) > 2:
         flux = np.maximum(np.diff(low_energy, prepend=low_energy[0]), 0.0)
         threshold = max(float(np.percentile(flux, 92)), float(np.max(flux)) * 0.18)
         for index in range(1, len(flux) - 1):
-            if flux[index] >= threshold and flux[index] > flux[index - 1] and flux[index] >= flux[index + 1]:
+            if (
+                flux[index] >= threshold
+                and flux[index] > flux[index - 1]
+                and flux[index] >= flux[index + 1]
+            ):
                 timestamp = index * hop_seconds
                 if not impacts or timestamp - impacts[-1] >= 0.18:
                     impacts.append(round(timestamp, 2))
 
-    upper_coverage = float(np.mean([bool(frame) for frame in melody_frames]))
+    melody_coverage = float(np.mean([bool(frame) for frame in melody_frames]))
     bass_coverage = float(np.mean([bool(frame) for frame in bass_frames]))
     simultaneous = float(np.mean([
-        len(upper) + len(lower) for upper, lower in zip(melody_frames, bass_frames)
+        len(upper) + len(lower)
+        for upper, lower in zip(melody_frames, bass_frames)
     ]))
     if progress:
         progress("tracking", 100)
 
     return {
-        "duration": round(len(samples) / sample_rate, 2),
+        "duration": round(len(samples) / sample_rate, 3),
         "sample_rate": sample_rate,
+        "profile": profile,
         "melody": melody,
         "bass": bass,
         "low_impacts": impacts,
         "note_count": len(melody) + len(bass),
-        "method": "High-resolution HPSS + polyphonic harmonic salience (V0.4)",
-        "coverage": {"melody": round(upper_coverage, 3), "bass": round(bass_coverage, 3)},
+        "method": f"isolated-stem HPSS + harmonic salience ({profile})",
+        "coverage": {
+            "melody": round(melody_coverage, 3),
+            "bass": round(bass_coverage, 3),
+        },
         "average_simultaneous_notes": round(simultaneous, 2),
     }
+
+
+def detect_percussion_onsets(
+    path: str | Path,
+    minimum_interval: float = 0.075,
+) -> list[float]:
+    """Detect rhythmic transients in the isolated drums stem (not piano notes)."""
+    samples, sample_rate = _read_mono_pcm(path)
+    if len(samples) < 2048:
+        return []
+
+    fft_size = 1024
+    hop = 256
+    magnitude = _stft_magnitude(samples, sample_rate, fft_size, hop)
+    compressed = np.log1p(magnitude)
+    spectral_flux = np.maximum(
+        np.diff(compressed, axis=1, prepend=compressed[:, :1]), 0.0
+    ).sum(axis=0)
+    del magnitude, compressed
+
+    if spectral_flux.size < 3 or float(np.max(spectral_flux)) <= 1e-6:
+        return []
+    smoothed = median_filter(spectral_flux, size=3, mode="nearest")
+    threshold = max(
+        float(np.percentile(smoothed, 88)),
+        float(np.max(smoothed)) * 0.075,
+    )
+    minimum_frames = max(1, int(round(minimum_interval * sample_rate / hop)))
+    peaks: list[float] = []
+    last_frame = -minimum_frames
+    for index in range(1, len(smoothed) - 1):
+        if (
+            smoothed[index] >= threshold
+            and smoothed[index] >= smoothed[index - 1]
+            and smoothed[index] > smoothed[index + 1]
+            and index - last_frame >= minimum_frames
+        ):
+            peaks.append(round(index * hop / sample_rate, 3))
+            last_frame = index
+    return peaks
