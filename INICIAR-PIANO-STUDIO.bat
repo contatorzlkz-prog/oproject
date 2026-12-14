@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Piano Studio V0.5.1 - Inicializador
+title Piano Studio V0.5.2 - Inicializador
 
 echo.
-echo  PIANO STUDIO ^| V0.5.1
+echo  PIANO STUDIO ^| V0.5.2
 echo  Corrigindo dependencias, validando e preparando o audio...
 echo.
 
@@ -55,7 +55,7 @@ if errorlevel 1 goto :dependency_fail
 echo [3/6] Conferindo dependencias instaladas...
 ".venv\Scripts\python.exe" -m pip check
 if errorlevel 1 goto :dependency_fail
-".venv\Scripts\python.exe" -c "import numpy, scipy, PIL, fastapi, mido; from audio_separator.separator import Separator; from dettato.transcriber import Transcriber; from dettato.evidence import EvidenceRepairer; from app import app; print('NumPy', numpy.__version__, '| SciPy', scipy.__version__); print('Dependencias, separador, detector e engine carregados')"
+".venv\Scripts\python.exe" -c "import audioread, numpy, scipy, PIL, fastapi, mido; from audio_separator.separator import Separator; from dettato.transcriber import Transcriber; from dettato.evidence import EvidenceRepairer; from app import app; print('NumPy', numpy.__version__, '| SciPy', scipy.__version__); print('audioread e demais dependencias importados; separador, detector e engine carregados')"
 if errorlevel 1 goto :dependency_fail
 
 echo [3/6] Executando verificacao interna...
@@ -89,7 +89,7 @@ echo [5/6] Preparando FluidSynth e Grand Piano...
 powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\setup_audio.ps1"
 if errorlevel 1 goto :fail
 
-echo [6/6] Iniciando Piano Studio V0.5.1...
+echo [6/6] Iniciando Piano Studio V0.5.2...
 echo Endereco local: http://127.0.0.1:8765
 echo Feche esta janela para encerrar o aplicativo.
 echo.
