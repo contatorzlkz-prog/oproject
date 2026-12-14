@@ -189,5 +189,29 @@ class PianoEngineTests(unittest.TestCase):
             self.assertEqual({message.note for message in note_ons}, {45, 69, 72})
 
 
+    def test_midi_clamps_notes_to_original_song_duration(self) -> None:
+        melody = [
+            {"midi": 69, "start": 9.8, "duration": 1.0, "velocity": 90},
+            {"midi": 72, "start": 10.2, "duration": 0.5, "velocity": 90},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_piano_midi(
+                Path(directory) / "clamped.mid", melody, [], duration=10.0
+            )
+            parsed = mido.MidiFile(path)
+            absolute_ticks = 0
+            note_off_ticks: list[int] = []
+            note_on_notes: list[int] = []
+            for message in parsed.tracks[1]:
+                absolute_ticks += message.time
+                if message.type == "note_on" and message.velocity > 0:
+                    note_on_notes.append(message.note)
+                elif message.type == "note_off":
+                    note_off_ticks.append(absolute_ticks)
+            self.assertEqual(note_on_notes, [69])
+            self.assertTrue(note_off_ticks)
+            self.assertLessEqual(max(note_off_ticks), 9600)
+
+
 if __name__ == "__main__":
     unittest.main()

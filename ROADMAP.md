@@ -71,6 +71,16 @@
 - [x] Incluir confiança relativa por evento e testes de registro médio, baixo e notas curtas.
 - [ ] Avaliar transcrições auditivamente em músicas reais; testes sintéticos não comprovam precisão universal.
 
+## V0.5.6 — Prévia e exportação em duas etapas
+- [x] Gerar e validar MIDI/MP3 antes do MP4.
+- [x] Liberar player e download do MP3 antes de iniciar a renderização do vídeo.
+- [x] Criar ação separada para iniciar ou repetir a renderização MP4.
+- [x] Manter a reprodução da prévia sem recarregar o player durante as atualizações de progresso.
+- [x] Cortar a cauda do FluidSynth na duração da fonte e limitar notas MIDI ao fim da faixa.
+- [x] Reduzir o custo do piano roll usando somente notas que podem aparecer no horizonte de cada quadro.
+- [x] Testar duração do MIDI, filtro de corte, validação da prévia e rota independente do MP4.
+- [ ] Validar a duração e a renderização completa com FluidSynth/FFmpeg no computador do usuário.
+
 ## V0.6 — Interface e fluxo
 - [ ] Dividir a conversão em etapas claras e progressivas.
 - [ ] Animações discretas entre etapas e nos estados de processamento.

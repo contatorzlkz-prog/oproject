@@ -8,8 +8,8 @@ import app
 
 
 class ApplicationIntegrationTests(unittest.TestCase):
-    def test_app_imports_and_reports_v055(self) -> None:
-        self.assertEqual(app.VERSION, "0.5.5")
+    def test_app_imports_and_reports_v056(self) -> None:
+        self.assertEqual(app.VERSION, "0.5.6")
         self.assertEqual(
             app.ENGINE_NAME,
             "Native DSP / HPSS + Polyphonic Temporal Tracking",
@@ -39,6 +39,18 @@ class ApplicationIntegrationTests(unittest.TestCase):
     def test_job_uses_native_analysis_function(self) -> None:
         self.assertTrue(callable(app.run_job))
         self.assertIn("analyze_audio", app.run_job.__code__.co_names)
+
+    def test_mp4_is_a_separate_second_stage(self) -> None:
+        self.assertTrue(callable(app.run_video_job))
+        self.assertTrue(callable(app.generate_video))
+        routes = {
+            (route.path, frozenset(route.methods or []))
+            for route in app.app.routes
+        }
+        self.assertIn(
+            ("/api/jobs/{job_id}/video", frozenset({"POST"})),
+            routes,
+        )
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 Aplicativo local que converte músicas MP3/WAV em uma interpretação de Grand Piano e exporta MIDI, MP3 e MP4 sincronizado.
 
-## V0.5.5 — Engine própria: detecção e continuidade aprimoradas
+## V0.5.6 — Prévia MP3 e exportação MP4 em duas etapas
 
 A conversão não depende mais de modelos neurais pré-treinados. O Piano Studio analisa a mixagem original com uma engine própria de processamento digital de sinais (DSP).
 
@@ -16,7 +16,10 @@ A conversão não depende mais de modelos neurais pré-treinados. O Piano Studio
 - Registra uma estimativa relativa de confiança por nota para diagnóstico e etapas futuras.
 - Detecta ataques/transientes rítmicos sem convertê-los automaticamente em notas de piano.
 - Converte os eventos detectados em uma única execução MIDI de Grand Piano.
-- Renderiza MP3 e MP4 vertical 9:16 ou horizontal 16:9.
+- Gera e valida o MP3 primeiro, liberando a prévia para audição antes da renderização do MP4.
+- Só inicia o vídeo quando o usuário aciona "Gerar vídeo · MP4".
+- Corta a cauda de reverberação do SoundFont na duração exata da música de origem.
+- Renderiza MP4 vertical 9:16 ou horizontal 16:9 usando apenas eventos de notas visíveis em cada janela de quadro.
 - Confere MIDI, codecs, níveis de áudio, duração, sincronização, resolução e taxa de quadros antes de liberar os arquivos.
 - Processa em blocos e atualiza o progresso durante o espectrograma, HPSS, saliência e rastreamento de notas.
 
@@ -77,4 +80,4 @@ Os testes sintéticos verificam detecção polifônica de acordes e baixo simult
 - **V0.6:** reorganização da interface em etapas, animações discretas e escolha de saída MP3/MP4/MIDI/WAV.
 - **V0.7:** auditoria dos sistemas, avaliação com diferentes estilos e priorização das correções restantes.
 
-Versão atual: `0.5.5`.
+Versão atual: `0.5.6`.

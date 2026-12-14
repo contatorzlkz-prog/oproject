@@ -9,6 +9,7 @@ import mido
 
 from piano_engine.validation import (
     _frame_rate_value,
+    validate_audio_preview,
     validate_export_bundle,
     validate_midi_file,
 )
@@ -79,6 +80,41 @@ class ExportValidationTests(unittest.TestCase):
         self.assertEqual(_frame_rate_value("30/1"), 30.0)
         self.assertEqual(_frame_rate_value("0/0"), 0.0)
         self.assertEqual(_frame_rate_value("unknown"), 0.0)
+
+    def test_mp3_preview_is_checked_before_a_video_exists(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            midi_path = root / "piano.mid"
+            audio_path = root / "piano.mp3"
+            self._make_valid_midi(midi_path)
+            audio_path.write_bytes(b"a" * 8192)
+            audio_probe, _ = self._valid_probes()
+            with (
+                patch("piano_engine.validation._probe", return_value=audio_probe),
+                patch("piano_engine.validation._check_audio_level", return_value=-1.0),
+            ):
+                report = validate_audio_preview(
+                    midi_path, audio_path, "ffmpeg", "ffprobe", 10.0
+                )
+            self.assertEqual(report["mp3_duration"], 10.0)
+            self.assertEqual(report["midi_notes"], 1)
+
+    def test_preview_rejects_a_soundfont_tail_outside_source_duration(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            midi_path = root / "piano.mid"
+            audio_path = root / "piano.mp3"
+            self._make_valid_midi(midi_path)
+            audio_path.write_bytes(b"a" * 8192)
+            audio_probe, _ = self._valid_probes()
+            audio_probe["format"]["duration"] = "13.3"
+            with (
+                patch("piano_engine.validation._probe", return_value=audio_probe),
+                self.assertRaisesRegex(RuntimeError, "duração de MP3"),
+            ):
+                validate_audio_preview(
+                    midi_path, audio_path, "ffmpeg", "ffprobe", 10.0
+                )
 
     def test_bundle_validation_checks_all_export_streams(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
