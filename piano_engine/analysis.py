@@ -463,6 +463,7 @@ def analyze_audio(
 def detect_percussion_onsets(
     path: str | Path,
     minimum_interval: float = 0.075,
+    progress: ProgressCallback | None = None,
 ) -> list[float]:
     """Detect rhythmic transients in the isolated drums stem (not piano notes)."""
     samples, sample_rate = _read_mono_pcm(path)
@@ -471,7 +472,16 @@ def detect_percussion_onsets(
 
     fft_size = 1024
     hop = 256
-    magnitude = _stft_magnitude(samples, sample_rate, fft_size, hop)
+    magnitude = _stft_magnitude(
+        samples,
+        sample_rate,
+        fft_size,
+        hop,
+        progress=(
+            (lambda _, value: progress("percussion", value))
+            if progress else None
+        ),
+    )
     compressed = np.log1p(magnitude)
     spectral_flux = np.maximum(
         np.diff(compressed, axis=1, prepend=compressed[:, :1]), 0.0
@@ -497,4 +507,6 @@ def detect_percussion_onsets(
         ):
             peaks.append(round(index * hop / sample_rate, 3))
             last_frame = index
+    if progress:
+        progress("percussion", 100)
     return peaks
