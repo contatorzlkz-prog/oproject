@@ -48,7 +48,7 @@ def _probe(path: Path, ffprobe_path: str | Path) -> dict:
     command = [
         str(ffprobe_path), "-v", "error",
         "-show_entries",
-        "format=duration:stream=codec_type,codec_name,duration,width,height,sample_rate,channels",
+        "format=duration:stream=codec_type,codec_name,duration,start_time,width,height,sample_rate,channels",
         "-of", "json", str(path),
     ]
     result = subprocess.run(command, capture_output=True, text=True, timeout=90, check=False)
@@ -131,6 +131,19 @@ def validate_export_bundle(
     video_duration = float(video_probe.get("format", {}).get("duration") or 0.0)
     _check_duration("MP4", video_duration, expected_duration)
 
+    video_start = float(video_streams[0].get("start_time") or 0.0)
+    audio_start = float(video_audio_streams[0].get("start_time") or 0.0)
+    sync_offset = abs(video_start - audio_start)
+    if sync_offset > 0.25:
+        raise RuntimeError(
+            f"O áudio e o vídeo estão dessincronizados ({sync_offset:.3f}s de diferença)."
+        )
+
+    video_stream_duration = float(video_streams[0].get("duration") or video_duration)
+    audio_stream_duration = float(video_audio_streams[0].get("duration") or video_duration)
+    if abs(video_stream_duration - audio_stream_duration) > max(1.0, expected_duration * 0.02):
+        raise RuntimeError("A duração das faixas de áudio e vídeo não coincide.")
+
     width = int(video_streams[0].get("width") or 0)
     height = int(video_streams[0].get("height") or 0)
     if output_format == "9:16" and not (height > width):
@@ -146,4 +159,5 @@ def validate_export_bundle(
         "video_width": width,
         "video_height": height,
         "audio_peak_db": round(peak_db, 2),
+        "audio_video_start_offset": round(sync_offset, 3),
     }
