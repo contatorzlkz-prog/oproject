@@ -24,8 +24,8 @@ DATA_DIR = ROOT / "data" / "jobs"
 STATIC_DIR = ROOT / "static"
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".mp3", ".wav"}
-VERSION = "0.5.8"
-ENGINE_NAME = "Native DSP / HPSS + Temporal Hysteresis Tracking"
+VERSION = "0.5.9"
+ENGINE_NAME = "Native DSP / HPSS + Harmonic Foundation V2"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 app = FastAPI(title="Piano Studio", version=VERSION)
@@ -195,6 +195,14 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
             "analysis_coverage": analysis["coverage"],
             "method": analysis["method"],
             "analysis_engine": ENGINE_NAME,
+            "harmony": {
+                "key": analysis.get("harmony", {}).get("key"),
+                "mode": analysis.get("harmony", {}).get("mode"),
+                "key_confidence": analysis.get("harmony", {}).get("key_confidence", 0.0),
+                "progression": analysis.get("harmony", {}).get("progression", [])[:12],
+                "chord_count": analysis.get("harmony", {}).get("chord_count", 0),
+                "foundation": analysis.get("harmony", {}).get("foundation", {}),
+            },
             "drum_hits": len(rhythmic_impacts),
             "separation_model": "none - native signal processing",
             "format": output_format,
