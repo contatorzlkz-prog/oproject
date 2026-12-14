@@ -95,6 +95,50 @@ class NeuralTranscriptionTests(unittest.TestCase):
         self.assertEqual(result["melody"][0]["velocity"], 106)
         self.assertEqual(result["bass"], [])
 
+
+    def test_inserted_note_uses_stem_median_velocity_when_pitch_has_no_match(self) -> None:
+        class InsertedRepairer:
+            def __call__(self, transcriber, audio, batch=2):
+                return (
+                    {
+                        "onset": np.array([0.10], dtype=np.float64),
+                        "offset": np.array([0.35], dtype=np.float64),
+                        "pitch": np.array([72], dtype=np.int64),
+                        "score": np.array([0.92], dtype=np.float32),
+                        "inserted": np.array([True], dtype=bool),
+                    },
+                    {
+                        "pitch": np.array([69, 45], dtype=np.int64),
+                        "onset": np.array([0.10, 0.30], dtype=np.float64),
+                        "conf": np.array([0.80, 0.30], dtype=np.float32),
+                    },
+                    {"transcribed": 2, "kept": 1, "dropped": 1, "inserted": 1},
+                )
+
+        package = types.ModuleType("dettato")
+        package.__path__ = []
+        audio_module = types.ModuleType("dettato.audio")
+        audio_module.load = lambda path: FakeAudio()
+        models = TranscriptionModels(
+            transcriber=object(),
+            repairer=InsertedRepairer(),
+            retune=FakeRetune(),
+        )
+
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "voice.wav"
+            source.write_bytes(b"mock audio")
+            with patch.dict(sys.modules, {
+                "dettato": package,
+                "dettato.audio": audio_module,
+            }):
+                result = transcribe_stem(source, "vocal", models)
+
+        self.assertEqual(len(result["melody"]), 1)
+        self.assertTrue(result["melody"][0]["inserted"])
+        self.assertEqual(result["melody"][0]["velocity"], 79)
+        self.assertEqual(result["stats"]["inserted"], 1)
+
     def test_rejects_unknown_stem_role(self) -> None:
         with self.assertRaises(ValueError):
             transcribe_stem("missing.wav", "drums", object())
