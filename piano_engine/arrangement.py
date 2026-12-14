@@ -42,7 +42,9 @@ def _merge_events(
                 "velocity": max(1, min(127, velocity)),
                 "confidence": confidence,
                 "inserted": bool(event.get("inserted", False)),
-                "sources": {source_index},
+                "source_intervals": {
+                    source_index: [start, start + max(0.04, duration)]
+                },
             })
 
     merged: list[dict] = []
@@ -72,16 +74,17 @@ def _merge_events(
                     event["start"] - current["end"],
                     current["start"] - event["end"],
                 )
-                same_source = bool(current["sources"] & event["sources"])
+                source_index = next(iter(event["source_intervals"]))
+                source_interval = current["source_intervals"].get(source_index)
 
-                # Notes from the same stem only join across a tiny boundary gap.
-                # Notes from different stems can be fused when they clearly
-                # describe the same pitch at nearly the same moment.
+                # Use the end of this stem's own note, not the merged union end.
+                # A long note from another stem must not swallow a repeat.
                 same_source_continuation = (
-                    same_source and event["start"] <= current["end"] + gap
+                    source_interval is not None
+                    and abs(event["start"] - source_interval[1]) <= gap
                 )
                 cross_source_duplicate = (
-                    not same_source
+                    source_interval is None
                     and onset_delta <= cross_source_tolerance
                     and (
                         overlap_ratio >= minimum_overlap
@@ -98,7 +101,13 @@ def _merge_events(
                     current["confidence"], event["confidence"]
                 )
                 current["inserted"] = current["inserted"] and event["inserted"]
-                current["sources"].update(event["sources"])
+                for source_index, interval in event["source_intervals"].items():
+                    existing = current["source_intervals"].get(source_index)
+                    if existing is None:
+                        current["source_intervals"][source_index] = list(interval)
+                    else:
+                        existing[0] = min(existing[0], interval[0])
+                        existing[1] = max(existing[1], interval[1])
             else:
                 if current is not None:
                     merged.append({
