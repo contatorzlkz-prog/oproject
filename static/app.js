@@ -200,6 +200,12 @@ function applyProgress(job) {
       result.duration + " s · " + result.melody_notes + " notas de melodia/harmonia · " +
       result.bass_notes + " notas de baixo\n" +
       "Média de notas simultâneas: " + result.average_simultaneous_notes + "\n" +
+      (result.harmony && result.harmony.key
+        ? "Base harmônica: " + result.harmony.key + " " + result.harmony.mode +
+          (result.harmony.progression && result.harmony.progression.length
+            ? " · " + result.harmony.progression.slice(0, 6).join(" · ")
+            : "")
+        : "Base harmônica não identificada") + "\n" +
       (result.analysis_engine || "Engine DSP própria") + " · sem modelos externos";
     setResultLinks(job);
     resultBox.classList.remove("hidden");
