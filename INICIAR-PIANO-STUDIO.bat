@@ -51,7 +51,7 @@ echo [3/6] Instalando dependencias, incluindo o separador de audio...
 if errorlevel 1 goto :fail
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 goto :fail
-".venv\Scripts\python.exe" -c "import numpy, scipy, PIL, fastapi, mido; from audio_separator.separator import Separator; from app import app; print('Dependencias, separador e engine carregados')"
+".venv\Scripts\python.exe" -c "import numpy, scipy, PIL, fastapi, mido; from audio_separator.separator import Separator; from dettato.transcriber import Transcriber; from dettato.evidence import EvidenceRepairer; from app import app; print('Dependencias, separador, detector e engine carregados')"
 if errorlevel 1 (
     echo [ERRO] Falha ao carregar uma dependencia. Confira o Microsoft Visual C++ Runtime.
     goto :fail
