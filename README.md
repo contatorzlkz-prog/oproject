@@ -1,36 +1,39 @@
 # Piano Studio
 
-Aplicativo local que transforma músicas MP3/WAV em uma interpretação de Grand Piano, com exportação em MP3, MIDI e MP4.
+Aplicativo local que transforma músicas MP3/WAV em uma interpretação de Grand Piano e exporta MP3, MIDI e MP4 sincronizado.
 
 ## V0.5.0
 
-A V0.5 muda a ordem do processamento: em vez de tentar reconhecer tudo na mixagem original, primeiro separa as fontes e depois identifica as notas em cada faixa.
+A V0.5 mudou a ordem do processamento: a mixagem é separada primeiro e as notas são identificadas depois, em cada faixa.
 
-- Separa quatro partes: voz, bateria, baixo e acompanhamento.
-- Usa a faixa vocal apenas como referência para extrair a melodia; a voz original não entra no piano final.
-- Analisa o acompanhamento para detectar harmonia e notas adicionais.
-- Analisa o baixo separadamente para preservar a linha grave.
-- Usa a bateria como referência de ataques rítmicos, sem transformar batidas em notas aleatórias.
-- Consolida as notas em uma execução polifônica de Grand Piano.
-- Mantém a exportação MP3, MIDI e MP4 vertical 9:16 ou horizontal 16:9.
-- Confere se o MIDI contém notas válidas, se o MP3 tem áudio audível e duração coerente e se o MP4 contém vídeo H.264 e áudio AAC no formato solicitado. Arquivos reprovados na conferência não são liberados para download.
+- Separa voz, bateria, baixo e acompanhamento.
+- Usa a faixa vocal como fonte de melodia; a voz original não entra no piano final.
+- Identifica as notas do acompanhamento para construir acordes e linhas adicionais.
+- Analisa o baixo em separado para preservar as notas graves.
+- Usa a bateria como referência rítmica, sem transformar batidas em notas de piano.
+- Detecta notas por modelo neural e aplica uma etapa de correção baseada nas evidências do próprio áudio: pode descartar notas duvidosas, corrigir início/fim e recuperar notas omitidas.
+- Consolida as notas das fontes em uma única execução polifônica de Grand Piano.
+- Mantém as saídas MP3, MIDI e MP4 vertical 9:16 ou horizontal 16:9.
+- Confere MIDI, presença de áudio audível, duração, codecs, sincronização e proporção do vídeo antes de liberar os downloads. Arquivos reprovados não são marcados como concluídos.
 
-### Separação e primeira execução
+### Modelos e processamento local
 
-A separação usa o pacote `audio-separator[cpu]` 0.49.1 e o modelo Demucs `htdemucs_ft.yaml`, que produz as quatro faixas. O pacote roda localmente por CPU; não exige API paga.
+A separação usa `audio-separator[cpu]` com o modelo Demucs `htdemucs_ft.yaml`, que gera quatro faixas.
 
-Na primeira conversão, o modelo precisa ser baixado. Ele fica em `.tools/audio-separator-models` e é reutilizado nas próximas conversões. A primeira instalação também baixa as dependências de processamento de áudio e PyTorch; pode levar tempo e ocupar bastante espaço.
+A detecção usa o transcritor neural Dettato 2.0.1, incluindo os dois estágios necessários para detectar e corrigir eventos de notas. O agrupador que tenta adivinhar o instrumento de origem não é usado: o objetivo é reunir todas as notas musicais em um único piano, não rotular guitarra, teclado ou outros instrumentos.
 
-## Instalação no Windows
+O processamento roda localmente por CPU e não exige API paga. Na primeira execução, os pesos dos modelos são baixados e guardados em `.tools/huggingface`; depois são reutilizados. A primeira instalação também instala PyTorch e as dependências de áudio, então pode demorar e ocupar bastante espaço. As conversões podem ser lentas em processadores antigos.
+
+### Instalação no Windows
 
 1. Extraia o ZIP do repositório.
 2. Execute `INICIAR-PIANO-STUDIO.bat`.
-3. O inicializador prepara Python 3.12, dependências, o separador de áudio, FFmpeg, FluidSynth e o SoundFont.
-4. Abra o aplicativo em `http://127.0.0.1:8765`.
+3. O inicializador prepara Python 3.12, dependências, separação, detecção, FFmpeg, FluidSynth e o SoundFont.
+4. Abra `http://127.0.0.1:8765`.
 
-Os arquivos enviados e as faixas separadas ficam em `data/jobs`. Dependências e modelos ficam na pasta local `.tools`. Nenhuma música enviada pelo usuário é incorporada ao repositório.
+Os arquivos enviados e as quatro faixas separadas ficam em `data/jobs`. Os modelos e dependências ficam em `.tools`. Nenhuma música enviada pelo usuário é incorporada ao repositório.
 
-## Testes
+### Testes
 
 Execute no terminal do projeto:
 
@@ -38,15 +41,15 @@ Execute no terminal do projeto:
 .venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Os testes cobrem a detecção por perfil, combinação de notas entre fontes, retorno das quatro faixas, estrutura MIDI e verificações básicas de exportação. Eles não substituem a avaliação auditiva com músicas reais.
+Os testes offline cobrem perfis de detecção, fusão de notas entre faixas, correção de tempo, retorno das quatro faixas, estrutura MIDI e verificações de exportação. O GitHub Actions executa essa suíte em cada push. Esses testes sintéticos não substituem a avaliação auditiva com músicas reais.
 
-## Limitações conhecidas
+### Limitações
 
-Separação de fontes e reconhecimento de notas são estimativas: vazamento entre faixas, notas omitidas, oitavas incorretas e pequenas diferenças de tempo ainda podem ocorrer, especialmente em gravações muito comprimidas ou com instrumentos sobrepostos. O sistema não promete uma transcrição perfeita para todas as músicas. A validação automática detecta falhas estruturais de arquivo e duração, mas não substitui ouvir o resultado.
+Separação de fontes e reconhecimento de notas são estimativas. Vazamento entre faixas, notas omitidas, notas adicionais, oitavas incorretas e pequenas diferenças de tempo ainda podem ocorrer, especialmente em gravações comprimidas ou com instrumentos sobrepostos. A validação automática detecta falhas estruturais de arquivo e sincronização, mas não consegue julgar sozinha se cada nota soa musicalmente correta. Não há promessa de transcrição perfeita.
 
 ## Próximas versões
 
-- **V0.6:** reorganização da interface em etapas, design, animações discretas e escolha de formato MP3/MP4/MIDI/WAV.
-- **V0.7:** auditoria geral dos sistemas, testes com diferentes estilos e priorização das correções restantes.
+- **V0.6:** reorganização da interface em etapas, animações discretas e escolha de saída MP3/MP4/MIDI/WAV.
+- **V0.7:** auditoria completa dos sistemas, testes com diferentes estilos e priorização das correções restantes.
 
 Versão atual: `0.5.0`.
