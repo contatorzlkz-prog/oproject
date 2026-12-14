@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections import Counter
 from itertools import groupby
 
 import numpy as np
@@ -139,6 +138,10 @@ def analyze_harmony(
 
     total = chroma.sum(axis=1, keepdims=True)
     normalized_chroma = chroma / np.maximum(total, 1e-8)
+    frame_active_pcs = np.count_nonzero(
+        chroma > np.maximum(total * 0.10, 1e-7),
+        axis=1,
+    )
     global_chroma = normalized_chroma.mean(axis=0)
     if float(np.max(total)) <= 1e-7 or float(np.sum(global_chroma)) <= 1e-7:
         return {"key": None, "mode": None, "key_confidence": 0.0, "chords": []}
@@ -166,16 +169,26 @@ def analyze_harmony(
         for quality in ("major", "minor", "diminished")
     ]
     emissions = np.zeros((len(starts), len(chord_states)), dtype=np.float64)
+    window_valid = np.zeros(len(starts), dtype=bool)
     centers: list[float] = []
     for window_index, frame_start in enumerate(starts):
         frame_end = min(frame_count, frame_start + window_frames)
         local_chroma = normalized_chroma[frame_start:frame_end].mean(axis=0)
         local_bass = bass_chroma[frame_start:frame_end].mean(axis=0)
         local_bass = local_bass / (float(np.sum(local_bass)) + 1e-8)
+        polyphony_share = float(np.mean(
+            frame_active_pcs[frame_start:frame_end] >= 2
+        ))
         centers.append(min(
             duration,
             (frame_start + (frame_end - frame_start) * 0.5) * hop_seconds,
         ))
+        # A moving single-note melody is not sufficient evidence for chords.
+        # Require simultaneous independent pitch classes in part of the window.
+        if polyphony_share < 0.10:
+            emissions[window_index, :] = -1.0
+            continue
+        window_valid[window_index] = True
         for state_index, (root, quality) in enumerate(chord_states):
             intervals = CHORD_TYPES[quality]
             root_energy = float(local_chroma[root])
@@ -191,12 +204,26 @@ def analyze_harmony(
                 1.0 - root_energy - third_energy - fifth_energy,
             )
             bass_support = float(local_bass[root])
+            supported_tones = sum(
+                value >= max(0.07, float(np.max(local_chroma)) * 0.16)
+                for value in (root_energy, third_energy, fifth_energy)
+            )
             score = chord_energy - 0.22 * outside_energy + 0.10 * bass_support
+            if supported_tones < 2:
+                score -= 0.28
             if (root, quality) in diatonic:
                 score += 0.025 * key_confidence
             else:
                 score -= 0.018 * key_confidence
             emissions[window_index, state_index] = score
+
+    if not bool(np.any(window_valid)):
+        return {
+            "key": NOTE_NAMES[key_root],
+            "mode": key_mode,
+            "key_confidence": round(key_confidence, 3),
+            "chords": [],
+        }
 
     # Viterbi keeps a plausible progression instead of changing chord on every
     # noisy FFT frame. State transitions favor common fourth/fifth motion.
@@ -243,9 +270,13 @@ def analyze_harmony(
         start_time = max(0.0, boundaries[index])
         end_time = min(float(duration), boundaries[end_index])
         chord_length = end_time - start_time
-        if chord_length >= 0.38:
-            alternatives = np.delete(emissions[index:end_index].mean(axis=0), state_index)
-            selected_score = float(emissions[index:end_index, state_index].mean())
+        valid_indices = [
+            item for item in range(index, end_index) if window_valid[item]
+        ]
+        if chord_length >= 0.38 and valid_indices:
+            local_emissions = emissions[valid_indices]
+            alternatives = np.delete(local_emissions.mean(axis=0), state_index)
+            selected_score = float(local_emissions[:, state_index].mean())
             margin = selected_score - float(np.max(alternatives))
             confidence = float(np.clip(0.48 + margin * 2.4, 0.30, 0.96))
             chords.append({
