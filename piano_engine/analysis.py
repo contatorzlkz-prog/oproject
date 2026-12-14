@@ -8,6 +8,8 @@ import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 from scipy.ndimage import median_filter
 
+from piano_engine.harmony import analyze_harmony, apply_harmonic_foundation
+
 ProgressCallback = Callable[[str, int], None]
 NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 # Equal-tempered intervals of the first sixteen integer harmonics.
@@ -434,6 +436,13 @@ def analyze_audio(
     )
     low_energy = np.mean(harmonic[:90, :] ** 2, axis=0) if harmonic.size else np.array([])
     del harmonic
+    source_duration = len(samples) / sample_rate
+    harmony = analyze_harmony(
+        scores,
+        notes,
+        hop_seconds=hop_seconds,
+        duration=source_duration,
+    )
 
     frame_count = scores.shape[0]
     melody_frames: list[set[int]] = []
@@ -539,6 +548,12 @@ def analyze_audio(
         short_note_confidence=0.64,
     ) if bass_config is not None else []
 
+    melody, bass, foundation_metrics = apply_harmonic_foundation(
+        melody,
+        bass,
+        harmony,
+    )
+
     impacts: list[float] = []
     if len(low_energy) > 2:
         flux = np.maximum(np.diff(low_energy, prepend=low_energy[0]), 0.0)
@@ -555,22 +570,29 @@ def analyze_audio(
 
     melody_coverage = float(np.mean([bool(frame) for frame in melody_frames]))
     bass_coverage = float(np.mean([bool(frame) for frame in bass_frames]))
-    simultaneous = float(np.mean([
-        len(upper) + len(lower)
-        for upper, lower in zip(melody_frames, bass_frames)
-    ]))
+    simultaneous = sum(
+        float(event["duration"]) for event in melody + bass
+    ) / max(source_duration, 0.001)
     if progress:
         progress("tracking", 100)
 
     return {
-        "duration": round(len(samples) / sample_rate, 3),
+        "duration": round(source_duration, 3),
         "sample_rate": sample_rate,
         "profile": profile,
         "melody": melody,
         "bass": bass,
         "low_impacts": impacts,
         "note_count": len(melody) + len(bass),
-        "method": f"native mixed-audio HPSS + harmonic salience ({profile})",
+        "method": f"native DSP + Harmonic Foundation V2 ({profile})",
+        "harmony": {
+            "key": harmony.get("key"),
+            "mode": harmony.get("mode"),
+            "key_confidence": harmony.get("key_confidence", 0.0),
+            "progression": [chord["label"] for chord in harmony.get("chords", [])],
+            "chord_count": len(harmony.get("chords", [])),
+            "foundation": foundation_metrics,
+        },
         "coverage": {
             "melody": round(melody_coverage, 3),
             "bass": round(bass_coverage, 3),
