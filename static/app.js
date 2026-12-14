@@ -188,7 +188,7 @@ function applyProgress(job) {
       result.duration + " s · " + result.melody_notes + " notas de melodia/harmonia · " +
       result.bass_notes + " notas de baixo\n" +
       "Média de notas simultâneas: " + result.average_simultaneous_notes + "\n" +
-      "Separação em quatro faixas · análise independente por origem";
+      (result.analysis_engine || "Engine DSP própria") + " · sem modelos externos";
     setResultLinks(job);
     if (job.status === "completed") resultBox.classList.remove("hidden");
   }
