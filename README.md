@@ -13,7 +13,7 @@ A V0.5 mudou a ordem do processamento: a mixagem é separada primeiro e as notas
 - Usa a bateria como referência rítmica, sem transformar batidas em notas de piano.
 - Detecta notas por modelo neural e aplica uma etapa de correção baseada nas evidências do próprio áudio: pode descartar notas duvidosas, corrigir início/fim e recuperar notas omitidas.
 - Consolida as notas das fontes em uma única execução polifônica de Grand Piano.
-- Prioriza a qualidade da separação sobre a velocidade: seis deslocamentos de análise e 40% de sobreposição no modelo Demucs.
+- Mantém o modelo de quatro fontes `htdemucs_ft`, com uma passagem e sobreposição padrão de 25%.
 - Combina notas de fontes diferentes quando elas representam o mesmo evento, preservando repetições reais detectadas dentro da mesma faixa.
 - Notas recuperadas pelo corretor usam uma dinâmica de referência da própria faixa quando não existe uma nota original equivalente; não herdam a intensidade de outro pitch por proximidade de tempo.
 - Refaz o visualizador do MP4 com barras alinhadas às teclas reais, teclado completo de 88 teclas, 30 fps e uma paleta azul discreta sem rótulos repetidos sobre cada nota.
@@ -30,15 +30,15 @@ A V0.5 mudou a ordem do processamento: a mixagem é separada primeiro e as notas
 - Salva o traceback completo de cada conversão em `data/jobs/<id>/pipeline-error.log`; em caso de falha, a interface oferece um link para esse diagnóstico.
 - O inicializador verifica dependências, imports e testes antes de iniciar o aplicativo.
 
-Ao atualizar uma instalação anterior, extraia os arquivos novos sobre a pasta do projeto e execute o BAT atualizado. O ambiente `.venv` existente é reaproveitado; o instalador remove o Audio Separator e algumas dependências ONNX antigas, instala Demucs diretamente e prepara os modelos pelo CMD.
+Ao atualizar uma instalação anterior, extraia os arquivos novos sobre a pasta do projeto e execute o BAT atualizado. O ambiente `.venv` existente é reaproveitado; o instalador remove o Audio Separator e os componentes ONNX antigos, instala Demucs diretamente e prepara os modelos pelo CMD.
  
 ### Modelos e processamento local
 
-A separação usa a API do pacote `demucs` diretamente com o modelo `htdemucs_ft`, que gera quatro faixas independentes.
+A separação usa a API do pacote `demucs` 4.1.0 diretamente com o modelo `htdemucs_ft`, que gera quatro faixas independentes. A API oficial recebe um callback por bloco de processamento e esse progresso é refletido na interface.
 
 A detecção usa o transcritor neural Dettato 2.0.1, incluindo os dois estágios necessários para detectar e corrigir eventos de notas. O agrupador que tenta adivinhar o instrumento de origem não é usado: o objetivo é reunir todas as notas musicais em um único piano, não rotular guitarra, teclado ou outros instrumentos.
 
-O processamento roda localmente por CPU e não exige API paga. Na primeira execução, o inicializador baixa os pesos do Demucs para `.tools/demucs` e os modelos de Dettato para `.tools/huggingface`. Depois, esses arquivos são reutilizados. PyTorch e os pesos neurais continuam sendo os componentes grandes e necessários; o wrapper de separação e a cadeia ONNX de modelos não utilizados foram removidos.
+O processamento roda localmente por CPU e não exige API paga. Na primeira execução, o inicializador baixa os pesos do Demucs para `.tools/demucs` e os modelos de Dettato para `.tools/huggingface`. Depois, esses arquivos são reutilizados. PyTorch e os pesos neurais continuam sendo componentes grandes e necessários; o wrapper genérico e a cadeia ONNX de arquiteturas não utilizadas foram removidos. O modelo `htdemucs_ft` é mais pesado que o `htdemucs` base; foi mantido para priorizar a separação em vez de reduzir ao máximo o tamanho do download.
 
 ### Instalação no Windows
 
