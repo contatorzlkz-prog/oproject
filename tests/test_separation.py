@@ -12,8 +12,10 @@ from piano_engine.separation import separate_sources
 
 class FakeSeparator:
     output_dir: Path
+    last_kwargs: dict = {}
 
     def __init__(self, **kwargs):
+        type(self).last_kwargs = kwargs
         self.output_dir = Path(kwargs["output_dir"])
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.loaded = False
@@ -54,6 +56,12 @@ class SeparationTests(unittest.TestCase):
                 )
                 self.assertEqual(set(stems), {"vocals", "drums", "bass", "other"})
                 self.assertTrue(all(path.is_file() for path in stems.values()))
+                self.assertEqual(
+                    FakeSeparator.last_kwargs["demucs_params"]["shifts"], 6
+                )
+                self.assertEqual(
+                    FakeSeparator.last_kwargs["demucs_params"]["overlap"], 0.40
+                )
 
 
 if __name__ == "__main__":
