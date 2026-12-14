@@ -133,7 +133,7 @@ def analyze_harmony(
         pitch_class = note % 12
         weight = 0.78 if note < 48 else (0.90 if note > 84 else 1.0)
         chroma[:, pitch_class] += scores[:, index] * weight
-        if 28 <= note <= 48:
+        if 28 <= note <= 54:
             bass_chroma[:, pitch_class] += scores[:, index]
 
     total = chroma.sum(axis=1, keepdims=True)
@@ -175,7 +175,8 @@ def analyze_harmony(
         frame_end = min(frame_count, frame_start + window_frames)
         local_chroma = normalized_chroma[frame_start:frame_end].mean(axis=0)
         local_bass = bass_chroma[frame_start:frame_end].mean(axis=0)
-        local_bass = local_bass / (float(np.sum(local_bass)) + 1e-8)
+        bass_energy = float(np.sum(local_bass))
+        local_bass = local_bass / (bass_energy + 1e-8)
         polyphony_share = float(np.mean(
             frame_active_pcs[frame_start:frame_end] >= 2
         ))
@@ -185,7 +186,7 @@ def analyze_harmony(
         ))
         # A moving single-note melody is not sufficient evidence for chords.
         # Require simultaneous independent pitch classes in part of the window.
-        if polyphony_share < 0.10:
+        if polyphony_share < 0.10 or bass_energy <= 1e-7:
             emissions[window_index, :] = -1.0
             continue
         window_valid[window_index] = True
@@ -219,9 +220,9 @@ def analyze_harmony(
 
     if not bool(np.any(window_valid)):
         return {
-            "key": NOTE_NAMES[key_root],
-            "mode": key_mode,
-            "key_confidence": round(key_confidence, 3),
+            "key": None,
+            "mode": None,
+            "key_confidence": 0.0,
             "chords": [],
         }
 
