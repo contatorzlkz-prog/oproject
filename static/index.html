@@ -19,7 +19,7 @@
       <button class="nav-item active" type="button"><span class="nav-symbol">＋</span><span>Nova conversão</span></button>
       <div class="sidebar-bottom">
         <div class="local-indicator"><span></span> Processamento local</div>
-        <div class="sidebar-version">PIANO STUDIO <span>V0.5.3</span></div>
+        <div class="sidebar-version">PIANO STUDIO <span>V0.5.4</span></div>
       </div>
     </aside>
 
@@ -74,10 +74,10 @@
             </section>
 
             <section class="panel tracks-panel">
-              <div class="panel-heading"><div><div class="section-kicker">03 / ENGINE</div><h2>Análise detalhada</h2></div><span class="engine-tag">V0.5</span></div>
-              <div class="track-row"><span class="track-swatch melody"></span><div><strong>Voz e acompanhamento</strong><small>A melodia vocal e os acordes são analisados em faixas separadas.</small></div><span class="track-state">ATIVO</span></div>
-              <div class="track-row"><span class="track-swatch bass"></span><div><strong>Baixo e bateria</strong><small>O baixo vira notas; a bateria fornece referências rítmicas.</small></div><span class="track-state">ATIVO</span></div>
-              <div class="engine-note">Voz, baixo e acompanhamento são separados antes da identificação das notas. A bateria é analisada à parte como referência rítmica, sem virar notas aleatórias de piano. Na primeira conversão, o modelo é baixado e fica salvo neste computador.</div>
+              <div class="panel-heading"><div><div class="section-kicker">03 / ENGINE</div><h2>Análise detalhada</h2></div><span class="engine-tag">DSP</span></div>
+              <div class="track-row"><span class="track-swatch melody"></span><div><strong>Melodia e harmonia</strong><small>Notas e acordes estimados diretamente na mixagem.</small></div><span class="track-state">DSP</span></div>
+              <div class="track-row"><span class="track-swatch bass"></span><div><strong>Baixo e ritmo</strong><small>Notas graves e transientes estimados por faixa de frequência.</small></div><span class="track-state">DSP</span></div>
+              <div class="engine-note">Análise própria do sinal de áudio: espectrograma, harmônicos, transientes e detecção polifônica. Não baixa modelos neurais nem envia sua música para servidores.</div>
             </section>
 
             <button class="primary-button" id="analyzeButton" type="button" disabled><span>Converter para piano</span><span class="button-arrow">→</span></button>
@@ -104,7 +104,7 @@
               <div class="progress-message" id="progressMessage">Selecione uma música para começar.</div>
               <div class="steps" id="steps">
                 <div class="step" data-step="decode"><span class="step-icon">1</span><span><strong>Preparar áudio</strong><small>Decodificar e normalizar o sinal</small></span><span class="step-status"></span></div>
-                <div class="step" data-step="analysis"><span class="step-icon">2</span><span><strong>Análise polifônica</strong><small>Separar quatro faixas e identificar cada parte</small></span><span class="step-status"></span></div>
+                <div class="step" data-step="analysis"><span class="step-icon">2</span><span><strong>Análise polifônica</strong><small>Identificar harmônicos, melodia, acordes e baixo</small></span><span class="step-status"></span></div>
                 <div class="step" data-step="midi"><span class="step-icon">3</span><span><strong>Combinar a execução</strong><small>Unir as notas em um único instrumento</small></span><span class="step-status"></span></div>
                 <div class="step" data-step="synth"><span class="step-icon">4</span><span><strong>Renderizar áudio</strong><small>Grand Piano em 48 kHz</small></span><span class="step-status"></span></div>
                 <div class="step" data-step="video"><span class="step-icon">5</span><span><strong>Gerar MP4</strong><small>Barras e teclas sincronizadas</small></span><span class="step-status"></span></div>
@@ -122,7 +122,7 @@
           </section>
         </div>
 
-        <footer class="page-footer"><span>Piano Studio · Processamento local</span><span>V0.5.3</span></footer>
+        <footer class="page-footer"><span>Piano Studio · Processamento local</span><span>V0.5.4</span></footer>
       </div>
     </main>
   </div>
