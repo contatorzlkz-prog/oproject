@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Piano Studio V0.3 - Inicializador
+title Piano Studio V0.3.1 - Inicializador
 
 echo.
-echo  PIANO STUDIO ^| V0.3
+echo  PIANO STUDIO ^| V0.3.1
 echo  Preparando o ambiente compativel...
 echo.
 
@@ -120,7 +120,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [6/6] Iniciando Piano Studio V0.3...
+echo [6/6] Iniciando Piano Studio V0.3.1...
 echo Endereco local: http://127.0.0.1:8765
 echo Para encerrar, feche esta janela.
 echo.

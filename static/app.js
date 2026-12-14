@@ -168,7 +168,8 @@ function applyProgress(job) {
       result.bass_notes + " notas de baixo\n" +
       "Melodia: " + noteNames(result.melody_preview) + "\n" +
       "Baixo: " + noteNames(result.bass_preview) + "\n" +
-      "Volume final: " + (result.audio_loudness || "-14 LUFS");
+      "Cobertura melodia/baixo: " + Math.round((result.melody_coverage || 0) * 100) + "% / " + Math.round((result.bass_coverage || 0) * 100) + "%\n" +
+      "Volume final: " + (result.audio_loudness || "-13 LUFS");
     downloadMidi.href = job.download_url;
     downloadAudio.href = job.audio_url;
     audioPlayer.src = job.audio_url;

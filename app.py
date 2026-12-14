@@ -22,7 +22,7 @@ MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".mp3", ".wav"}
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
-app = FastAPI(title="Piano Studio", version="0.3.0")
+app = FastAPI(title="Piano Studio", version="0.3.1")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 JOBS: dict[str, dict[str, Any]] = {}
@@ -66,11 +66,11 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
             status="processing",
             stage="decode",
             percent=8,
-            message="Preparando o áudio para análise.",
+            message="Preparando o áudio leve para rastrear melodia e baixo.",
         )
         command = [
             ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-            "-i", source_path, "-vn", "-ac", "1", "-ar", "22050",
+            "-i", source_path, "-vn", "-ac", "1", "-ar", "11025",
             "-c:a", "pcm_s16le", str(decoded_path),
         ]
         result = subprocess.run(command, capture_output=True, text=True, timeout=900)
@@ -147,6 +147,8 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
                 "format": output_format,
                 "format_label": "Vertical 9:16" if output_format == "9:16" else "Horizontal 16:9",
                 "method": analysis["method"],
+                "melody_coverage": analysis["coverage"]["melody"],
+                "bass_coverage": analysis["coverage"]["bass"],
                 "audio_loudness": "alvo de -14 LUFS / -1 dBTP",
                 "synthesizer": "FluidSynth + GeneralUser GS Grand Piano",
             },
@@ -175,7 +177,7 @@ def favicon() -> Response:
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
-    return {"status": "ok", "app": "Piano Studio", "version": "0.3.0"}
+    return {"status": "ok", "app": "Piano Studio", "version": "0.3.1"}
 
 
 @app.post("/api/jobs")

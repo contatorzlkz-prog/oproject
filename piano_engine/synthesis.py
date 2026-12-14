@@ -89,7 +89,7 @@ def render_piano_audio(
             str(ffmpeg_path),
             "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
             "-i", str(temporary_wav),
-            "-af", "loudnorm=I=-14:TP=-1.0:LRA=10",
+            "-af", "acompressor=threshold=0.10:ratio=2.5:attack=12:release=180:makeup=2,loudnorm=I=-13:TP=-1.0:LRA=11",
             "-ar", "44100",
             "-ac", "2",
             "-c:a", "libmp3lame",
