@@ -26,7 +26,7 @@ DATA_DIR = ROOT / "data" / "jobs"
 STATIC_DIR = ROOT / "static"
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".mp3", ".wav"}
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 app = FastAPI(title="Piano Studio", version=VERSION)
