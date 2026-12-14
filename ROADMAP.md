@@ -5,50 +5,39 @@
 - [x] Criar inicializador Windows que configura o ambiente e inicia o servidor.
 - [x] Fixar Python 3.12 e NumPy 1.26.4 para evitar incompatibilidade de binários.
 - [x] Validar importação de NumPy e do aplicativo antes de iniciar o servidor.
-- [x] Criar uma interface própria para o produto musical.
-- [x] Importar MP3/WAV e escolher enquadramento 9:16 ou 16:9.
-- [x] Exibir progresso por etapa e mensagem contextual.
-- [x] Estimar uma linha melódica e uma linha de baixo com análise FFT.
-- [x] Detectar impactos graves de forma aproximada.
-- [x] Exportar MIDI de rascunho em duas faixas de piano.
-- [ ] Validar a qualidade com músicas reais de estilos diferentes.
+- [x] Criar interface, importar MP3/WAV e escolher enquadramento.
+- [x] Criar análise FFT inicial e gerar MIDI de rascunho.
+- [x] Validar a instalação e a geração de MIDI em uma execução real.
 
 ## V0.2 — Transcrição polifônica experimental
-- [x] Estimar até três notas simultâneas na região melódica.
-- [x] Estimar até duas notas simultâneas na região grave.
-- [x] Usar janelas FFT diferentes para preservar detalhe temporal na melodia e resolução no baixo.
-- [x] Aplicar filtragem heurística para reduzir alguns harmônicos confundidos com notas independentes.
-- [x] Reduzir consultas de progresso e evitar requisições sobrepostas.
-- [x] Adicionar favicon e resumo das notas detectadas.
-- [x] Criar testes sintéticos para acordes, baixo e geração MIDI.
-- [ ] Usar o contorno vocal como uma referência de melodia mais robusta, sem exportar a voz.
-- [ ] Distinguir baixo afinado de kick e outros transientes com maior precisão.
-- [ ] Medir confiança por nota e sinalizar trechos incertos.
-- [ ] Incluir editor para mover, apagar, adicionar e alongar notas.
-- [ ] Validar a transcrição em músicas reais de diferentes estilos.
+- [x] Detectar até três notas melódicas e duas notas graves simultâneas.
+- [x] Adicionar estimativa de impactos graves.
+- [x] Exibir resumo das notas detectadas.
+- [x] Reduzir consultas de progresso e adicionar favicon.
+- [x] Testar o fluxo com uma música real.
+- [x] Identificar excesso de notas e velocity insuficiente a partir do MIDI gerado.
 
-## V0.3 — Piano e reprodução
-- Integrar FluidSynth.
-- Permitir selecionar um SoundFont de piano local.
-- Oferecer Grand Piano como timbre padrão.
-- Reproduzir a interpretação e comparar com o áudio de referência.
+## V0.3 — Piano focado e renderização de áudio
+- [x] Reduzir a interpretação para uma melodia principal e uma linha de baixo.
+- [x] Descartar quadros ruidosos e mudanças de nota instáveis/curtas.
+- [x] Usar velocity MIDI mais forte e canais separados para as duas linhas.
+- [x] Integrar FluidSynth com GeneralUser GS Grand Piano.
+- [x] Instalar FluidSynth e SoundFont localmente com verificação SHA-256.
+- [x] Gerar MP3 de piano com alvo de loudness normalizado.
+- [x] Reproduzir e baixar o MP3 dentro da interface.
+- [ ] Validar limpeza e volume com o MP3 original do teste anterior.
+- [ ] Criar editor visual para corrigir notas.
 
-## V0.4 — Visualizador
-- Teclado fixo na base.
-- Barras de notas descendentes com duração real.
-- Azul para baixo/acompanhamento e verde para melodia.
-- Teclas iluminadas quando a nota chega ao teclado.
-- Controle de velocidade, enquadramento e área visível do teclado.
-
-## V1.0 — Renderização
-- Renderizar MP4 vertical 9:16 e horizontal 16:9.
-- Sincronizar áudio de piano, animação e linha do tempo.
-- Pré-visualizar antes da exportação.
-- Exibir progresso real de cada fase de renderização.
-- Salvar os projetos localmente e permitir reabrir uma conversão.
+## V0.4 — Visualizador e vídeo
+- [ ] Teclado fixo na base.
+- [ ] Barras descendentes com duração real.
+- [ ] Azul para baixo e verde para melodia.
+- [ ] Teclas iluminadas quando a nota chega ao teclado.
+- [ ] Exportação MP4 vertical 9:16 e horizontal 16:9.
+- [ ] Progresso real da renderização e pré-visualização.
 
 ## Princípios
 - Sem API paga ou serviço externo obrigatório.
-- Processamento local, por blocos, com uso de memória controlado.
-- Não apresentar análise aproximada como transcrição perfeita.
-- O progresso deve refletir etapas reais do trabalho, não uma barra animada sem relação com o processamento.
+- Processamento local com uso de memória controlado.
+- Não apresentar estimativas como transcrição perfeita.
+- O progresso deve refletir etapas reais do trabalho.

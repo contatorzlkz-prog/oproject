@@ -13,6 +13,8 @@ const progressTitle = document.getElementById("progressTitle");
 const resultBox = document.getElementById("resultBox");
 const resultStats = document.getElementById("resultStats");
 const downloadMidi = document.getElementById("downloadMidi");
+const downloadAudio = document.getElementById("downloadAudio");
+const audioPlayer = document.getElementById("audioPlayer");
 const errorBox = document.getElementById("errorBox");
 const previewFormat = document.getElementById("previewFormat");
 const visualizer = document.getElementById("visualizer");
@@ -90,6 +92,9 @@ function resetProgress() {
   pollTimer = null;
   lastRenderedProgress = "";
   clearMessages();
+  audioPlayer.pause();
+  audioPlayer.removeAttribute("src");
+  audioPlayer.load();
   progressPercent.textContent = "0%";
   progressBar.style.width = "0%";
   progressTitle.textContent = "Etapas da conversão";
@@ -115,14 +120,15 @@ removeFile.addEventListener("click", clearFile);
 });
 dropzone.addEventListener("drop", (event) => chooseFile(event.dataTransfer.files[0]));
 
-const stageOrder = ["decode", "melody", "bass", "midi", "completed"];
+const stageOrder = ["decode", "melody", "bass", "midi", "synth", "completed"];
 const stageLabels = {
   queued: "Arquivo recebido. Preparando a análise.",
   decode: "Decodificando o áudio e preparando o sinal.",
   analysis: "Analisando o espectro da música.",
   melody: "Estimando a melodia principal e o contorno vocal.",
   bass: "Analisando o baixo e os impactos graves.",
-  midi: "Organizando as notas em duas faixas de piano.",
+  midi: "Organizando a melodia principal e o baixo.",
+  synth: "Renderizando o Grand Piano e ajustando o volume final.",
   completed: "Análise concluída. O MIDI está pronto para revisão."
 };
 
@@ -158,14 +164,17 @@ function applyProgress(job) {
       ? items.slice(0, 8).map((item) => item.note).join(", ")
       : "nenhuma nota detectada";
     resultStats.textContent =
-      result.format_label + " · " + result.duration + " s\n" +
-      result.melody_notes + " notas de melodia · " + result.bass_notes +
-      " notas de baixo · " + result.low_impacts + " impactos graves estimados\n" +
+      result.duration + " s · " + result.melody_notes + " notas de melodia · " +
+      result.bass_notes + " notas de baixo\n" +
       "Melodia: " + noteNames(result.melody_preview) + "\n" +
-      "Baixo: " + noteNames(result.bass_preview);
+      "Baixo: " + noteNames(result.bass_preview) + "\n" +
+      "Volume final: " + (result.audio_loudness || "-14 LUFS");
     downloadMidi.href = job.download_url;
+    downloadAudio.href = job.audio_url;
+    audioPlayer.src = job.audio_url;
+    audioPlayer.load();
     resultBox.classList.remove("hidden");
-    progressTitle.textContent = "MIDI pronto";
+    progressTitle.textContent = "Piano pronto";
     analyzeButton.disabled = false;
     analyzeButton.querySelector("span:first-child").textContent = "Analisar outra música";
   } else if (job.status === "error") {

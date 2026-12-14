@@ -21,29 +21,26 @@ A interface oferece dois enquadramentos:
 - Vertical 9:16: TikTok, Reels e YouTube Shorts.
 - Horizontal 16:9: YouTube tradicional.
 
-## Estado atual — V0.2 experimental
+## Estado atual — V0.3 experimental
 
-Implementado nesta primeira etapa:
-- interface local em navegador;
-- importação de MP3/WAV;
-- seleção de proporção 9:16 ou 16:9;
-- painel de progresso com etapas identificáveis;
-- análise espectral em duas janelas, com resolução temporal para a melodia e resolução maior para graves;
-- estimativa de até três notas simultâneas na região melódica e duas na região grave;
-- filtragem heurística de alguns harmônicos para reduzir notas duplicadas;
-- detecção aproximada de impactos graves;
-- geração de um MIDI de rascunho com duas faixas, ambas usando timbre de piano;
-- download do MIDI para revisão.
+Implementado:
+- importação MP3/WAV e seleção de formato para a futura exportação de vídeo;
+- análise espectral com uma linha de melodia principal e uma linha de baixo;
+- filtragem de quadros ruidosos/percussivos e notas instáveis muito curtas;
+- MIDI com canais separados e velocity mais forte;
+- síntese do MIDI usando FluidSynth e o preset Grand Piano do GeneralUser GS;
+- MP3 de piano com normalização de loudness para alvo de -14 LUFS e true peak de -1 dBTP;
+- reprodução do resultado dentro do aplicativo e download de MP3/MIDI;
+- painel de progresso por etapa e notas detectadas.
 
 Ainda não implementado:
 - separação de fontes (voz, instrumentos e bateria);
-- transcrição polifônica completa e confiável;
+- transcrição polifônica completa e fiel de toda a mixagem;
 - editor visual para corrigir notas;
-- sintetização final com SoundFont;
-- renderização final do MP4;
-- pré-visualização do vídeo gerado com o áudio final.
+- vídeo MP4 sincronizado com piano roll e teclado;
+- exportação vertical 9:16 e horizontal 16:9.
 
-A transcrição polifônica da V0.2 é deliberadamente tratada como rascunho: em uma mixagem completa, frequências de voz, bateria e instrumentos podem se sobrepor. O motor não afirma separar essas fontes nesta versão.
+A V0.3 deliberadamente não tenta converter todos os sons da música em notas. Ela prioriza uma melodia e um baixo. Como o áudio de entrada continua sendo uma mixagem completa, batidas, harmônicos e outros instrumentos ainda podem influenciar a estimativa. Os resultados devem ser conferidos antes da exportação final.
 
 ## Tecnologias
 
@@ -59,43 +56,47 @@ Use o inicializador incluído no repositório:
 
 1. Baixe ou clone o projeto.
 2. Dê dois cliques em `INICIAR-PIANO-STUDIO.bat`.
-3. O script verifica Python 3.12, cria `.venv`, instala as dependências de `requirements.txt` e verifica o FFmpeg.
-4. Se o FFmpeg estiver ausente e o `winget` estiver disponível, o script tenta instalá-lo automaticamente pelo pacote `Gyan.FFmpeg`.
-5. O servidor local inicia e o navegador abre em `http://127.0.0.1:8765`.
+3. O script verifica Python 3.12, cria `.venv` e instala as dependências Python.
+4. Se necessário, tenta instalar FFmpeg pelo Winget.
+5. Baixa FluidSynth 2.6.4 para Windows x64 e GeneralUser GS 2.0.3. Os arquivos são verificados por SHA-256 antes de serem usados.
+6. Testa o sintetizador, inicia o aplicativo e abre `http://127.0.0.1:8765`.
 
-Se Python 3.12 ou FFmpeg não puderem ser instalados automaticamente, o script informa o requisito pendente. O FFmpeg também pode ser instalado separadamente e precisa estar disponível no PATH.
+FluidSynth e o SoundFont ficam locais em `.tools/` e `assets/soundfonts/`. A licença do GeneralUser GS é guardada junto ao arquivo de som. Nenhum áudio é enviado para um serviço externo.
 
 ## Instalação manual
 
-Requisitos: Python 3.12 e FFmpeg disponível no PATH.
+Requisitos: Python 3.12, FFmpeg e FluidSynth disponíveis no ambiente; SoundFont em `assets/soundfonts/GeneralUser-GS.sf2`.
 
 1. Crie um ambiente virtual Python.
 2. Instale as dependências com `pip install -r requirements.txt`.
-3. Confirme que `ffmpeg -version` funciona no terminal.
+3. Confirme que `ffmpeg -version` e `fluidsynth -V` funcionam.
 4. Execute `python app.py`.
-5. Abra `http://127.0.0.1:8765` no navegador.
+5. Abra `http://127.0.0.1:8765`.
 
-Dependências da V0.2: Python 3.12 e NumPy 1.26.4 (fixados para uma combinação compatível).
+Dependências principais: Python 3.12, NumPy 1.26.4, FluidSynth 2.6.4 e GeneralUser GS 2.0.3.
 
-Versão do projeto: `0.2.0`.
+Versão do projeto: `0.3.0`.
 
 ## Organização
 
 - `app.py`: API local, upload e acompanhamento dos trabalhos.
-- `piano_engine/analysis.py`: FFT, estimativa de notas e detecção de impactos graves.
-- `piano_engine/midi.py`: criação do MIDI.
-- `static/`: interface, progresso e visualizador.
+- `piano_engine/analysis.py`: análise FFT e rastreamento de melodia/baixo.
+- `piano_engine/midi.py`: criação do MIDI com faixas e canais separados.
+- `piano_engine/synthesis.py`: FluidSynth e normalização do MP3.
+- `scripts/setup_audio.ps1`: instalação local do FluidSynth e SoundFont com verificação de hash.
+- `static/`: interface, progresso e reprodução do áudio final.
 
-## Testes da V0.2
+## Testes da V0.3
 
-Execute `python -m unittest discover -s tests -v` para validar a identificação de notas simultâneas em um áudio sintético, a geração MIDI e os callbacks de progresso. Esses testes verificam o comportamento básico do algoritmo; não substituem a validação com músicas reais.\n\n## Próximas etapas
+Execute `python -m unittest discover -s tests -v` para validar a extração de melodia/baixo, a redução de notas passageiras, os canais e velocities MIDI e os callbacks de progresso. Esses testes verificam o comportamento básico do algoritmo; não substituem a validação com músicas reais.
 
-1. Melhorar a estimativa de melodia e baixo, avaliando também o contorno vocal sem exportar a voz.
+## Próximas etapas
+
+1. Validar a V0.3 com o MP3 original da música usada no teste anterior.
 2. Criar um editor de notas para correção manual.
-3. Integrar um SoundFont de piano e sintetizar o MIDI.
-4. Construir o renderizador de notas descendentes e teclado.
-5. Exportar MP4 em 9:16 e 16:9, com áudio e animação sincronizados.
-6. Empacotar o serviço e a interface como aplicativo desktop.
+3. Construir o visualizador de notas descendentes e teclado.
+4. Exportar MP4 em 9:16 e 16:9, com áudio e animação sincronizados.
+5. Empacotar o serviço e a interface como aplicativo desktop.
 
 ## Precisão e direitos de uso
 

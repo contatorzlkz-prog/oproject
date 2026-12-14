@@ -8,3 +8,6 @@ data/
 *.wav
 .DS_Store
 Thumbs.db
+
+.tools/
+assets/soundfonts/*.sf2

@@ -1,16 +1,16 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Piano Studio V0.2 - Inicializador
+title Piano Studio V0.3 - Inicializador
 
 echo.
-echo  PIANO STUDIO ^| V0.2
+echo  PIANO STUDIO ^| V0.3
 echo  Preparando o ambiente compativel...
 echo.
 
 call :find_python
 if not defined PYTHON_COMMAND (
-    echo [1/5] Python 3.12 nao encontrado. Tentando instalar automaticamente...
+    echo [1/6] Python 3.12 nao encontrado. Tentando instalar automaticamente...
     where winget >nul 2>nul
     if errorlevel 1 (
         echo [ERRO] O Python 3.12 nao esta instalado e o winget nao esta disponivel.
@@ -35,12 +35,12 @@ if not defined PYTHON_COMMAND (
     goto :fail
 )
 
-echo [1/5] Python 3.12 confirmado: %PYTHON_COMMAND%
+echo [1/6] Python 3.12 confirmado: %PYTHON_COMMAND%
 
 if exist ".venv\Scripts\python.exe" (
     ".venv\Scripts\python.exe" -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3,12) else 1)" >nul 2>&1
     if errorlevel 1 (
-        echo [2/5] Ambiente antigo ou incompativel detectado. Recriando .venv...
+        echo [2/6] Ambiente antigo ou incompativel detectado. Recriando .venv...
         rmdir /s /q ".venv"
         if exist ".venv" (
             echo [ERRO] Nao foi possivel remover o ambiente antigo.
@@ -50,17 +50,17 @@ if exist ".venv\Scripts\python.exe" (
 )
 
 if not exist ".venv\Scripts\python.exe" (
-    echo [2/5] Criando ambiente virtual com Python 3.12...
+    echo [2/6] Criando ambiente virtual com Python 3.12...
     %PYTHON_COMMAND% -m venv .venv
     if errorlevel 1 (
         echo [ERRO] Nao foi possivel criar o ambiente virtual.
         goto :fail
     )
 ) else (
-    echo [2/5] Ambiente virtual Python 3.12 existente.
+    echo [2/6] Ambiente virtual Python 3.12 existente.
 )
 
-echo [3/5] Instalando dependencias compativeis...
+echo [3/6] Instalando dependencias compativeis...
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check --upgrade pip
 if errorlevel 1 (
     echo [ERRO] Falha ao preparar o pip.
@@ -83,7 +83,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [4/5] Verificando FFmpeg...
+echo [4/6] Verificando FFmpeg...
 where ffmpeg >nul 2>nul
 if errorlevel 1 (
     echo FFmpeg nao encontrado. Tentando instalar pelo Windows Package Manager...
@@ -112,7 +112,15 @@ if errorlevel 1 (
 
 echo FFmpeg pronto.
 echo.
-echo [5/5] Iniciando Piano Studio V0.2...
+echo [5/6] Preparando FluidSynth e o Grand Piano...
+powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\setup_audio.ps1"
+if errorlevel 1 (
+    echo [ERRO] Nao foi possivel preparar o sintetizador de piano.
+    goto :fail
+)
+
+echo.
+echo [6/6] Iniciando Piano Studio V0.3...
 echo Endereco local: http://127.0.0.1:8765
 echo Para encerrar, feche esta janela.
 echo.
