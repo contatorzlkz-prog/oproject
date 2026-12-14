@@ -1,10 +1,17 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import Callable
 
 ProgressCallback = Callable[[str, int], None]
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+MODEL_CACHE_ROOT = PROJECT_ROOT / ".tools" / "huggingface"
+os.environ.setdefault("HF_HOME", str(MODEL_CACHE_ROOT))
+os.environ.setdefault("HF_HUB_CACHE", str(MODEL_CACHE_ROOT / "hub"))
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 MODEL_FILENAME = "htdemucs_ft.yaml"
 STEM_OUTPUT_NAMES = {
