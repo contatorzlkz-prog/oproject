@@ -34,6 +34,14 @@
 - [x] Visualizador MP4 revisado: barras alinhadas às teclas, 88 teclas, 30 fps e menos poluição visual.
 - [ ] Validar a qualidade musical e o tempo de processamento em diferentes músicas no Windows.
 
+## V0.5.1 — Correções e polimento
+- [x] Resolver o conflito entre NumPy 1.26.4 e Audio Separator 0.49.1.
+- [x] Fixar NumPy 2.2.6 e alinhar SciPy com a faixa exigida pelo separador.
+- [x] Atualizar o inicializador para validar dependências e executar a suíte de testes antes de abrir o app.
+- [x] Testar sintaxe e testes offline em Windows e Linux com Python 3.12 / NumPy 2.
+- [x] Adicionar validação da resolução completa de dependências no Windows.
+- [ ] Confirmar instalação completa e primeira conversão no computador do usuário.
+
 ## V0.6 — Interface e fluxo
 - [ ] Dividir a conversão em etapas claras e progressivas.
 - [ ] Animações discretas entre etapas e nos estados de processamento.
