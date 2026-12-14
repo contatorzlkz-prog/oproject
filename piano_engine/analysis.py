@@ -161,26 +161,6 @@ def _build_pitch_salience(
     return scores, fundamentals, notes
 
 
-def _stabilize_pitch_evidence(
-    scores: np.ndarray,
-    fundamentals: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Suppress one-frame spectral spikes before pitch selection.
-
-    A three-frame median is intentionally used instead of a moving average:
-    it preserves note attacks and releases while rejecting isolated peaks that
-    otherwise appear as short, unrelated pitches.
-    """
-    if scores.ndim != 2 or fundamentals.shape != scores.shape:
-        raise ValueError("As matrizes de evidência de notas são incompatíveis.")
-    if scores.shape[0] < 3:
-        return scores, fundamentals
-    return (
-        median_filter(scores, size=(1, 3), mode="nearest"),
-        median_filter(fundamentals, size=(1, 3), mode="nearest"),
-    )
-
-
 def _select_frame_notes(
     scores: np.ndarray,
     fundamentals: np.ndarray,
@@ -211,12 +191,12 @@ def _select_frame_notes(
         for previous_note in previous_notes:
             previous_index = previous_note - low_note
             if 0 <= previous_index < rank_scores.size:
-                rank_scores[previous_index] *= 1.08
+                rank_scores[previous_index] *= 1.06
     if recent_note_counts:
         for recent_note, age in recent_note_counts.items():
             recent_index = recent_note - low_note
             if 0 <= recent_index < rank_scores.size and age >= 2:
-                rank_scores[recent_index] *= 1.07
+                rank_scores[recent_index] *= 1.04
     order = np.argsort(rank_scores)[::-1]
     maximum_score = float(rank_scores[order[0]])
     chosen: list[int] = []
@@ -230,7 +210,7 @@ def _select_frame_notes(
         # Hysteresis: an already established note may remain active at a
         # slightly lower level than a newly appearing candidate. New notes
         # still need full onset evidence, avoiding frame-to-frame note swaps.
-        retention = 0.78 if recent_count >= 2 else 1.0
+        retention = 0.90 if recent_count >= 2 else 1.0
         if score < maximum_score * relative_floor * retention:
             continue
         fundamental = float(local_fundamentals[index])
@@ -331,7 +311,7 @@ def _frames_to_events(
     onset_correction: float,
     release_correction: float,
     velocity_base: int,
-    short_note_confidence: float = 0.58,
+    short_note_confidence: float = 0.50,
 ) -> list[dict]:
     if not frames:
         return []
@@ -452,7 +432,6 @@ def analyze_audio(
     scores, fundamentals, notes = _build_pitch_salience(
         harmonic, sample_rate, fft_size, progress
     )
-    scores, fundamentals = _stabilize_pitch_evidence(scores, fundamentals)
     low_energy = np.mean(harmonic[:90, :] ** 2, axis=0) if harmonic.size else np.array([])
     del harmonic
 
