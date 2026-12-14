@@ -4,46 +4,63 @@ cd /d "%~dp0"
 title Piano Studio V0.1 - Inicializador
 
 echo.
-echo  PIANO STUDIO  ^|  V0.1
-echo  Preparando o ambiente e iniciando o aplicativo...
+echo  PIANO STUDIO ^| V0.1
+echo  Preparando o ambiente compativel...
 echo.
 
-set "PYTHON_COMMAND="
-
-where py >nul 2>nul
-if not errorlevel 1 (
-    py -3 -c "import sys; raise SystemExit(0 if sys.version_info >= (3,10) else 1)" >nul 2>nul
-    if not errorlevel 1 set "PYTHON_COMMAND=py -3"
-)
-
+call :find_python
 if not defined PYTHON_COMMAND (
-    where python >nul 2>nul
-    if not errorlevel 1 (
-        python -c "import sys; raise SystemExit(0 if sys.version_info >= (3,10) else 1)" >nul 2>nul
-        if not errorlevel 1 set "PYTHON_COMMAND=python"
+    echo [1/5] Python 3.12 nao encontrado. Tentando instalar automaticamente...
+    where winget >nul 2>nul
+    if errorlevel 1 (
+        echo [ERRO] O Python 3.12 nao esta instalado e o winget nao esta disponivel.
+        echo Instale Python 3.12: https://www.python.org/downloads/windows/
+        goto :fail
     )
+
+    winget install --id Python.Python.3.12 --exact --scope user --silent --accept-package-agreements --accept-source-agreements
+    if errorlevel 1 (
+        echo [ERRO] Nao foi possivel instalar Python 3.12 automaticamente.
+        echo Instale Python 3.12: https://www.python.org/downloads/windows/
+        goto :fail
+    )
+
+    set "PATH=%LOCALAPPDATA%\Programs\Python\Python312;%LOCALAPPDATA%\Programs\Python\Python312\Scripts;%PATH%"
+    call :find_python
 )
 
 if not defined PYTHON_COMMAND (
-    echo [ERRO] Python 3.10 ou superior nao foi encontrado.
-    echo Instale o Python e marque a opcao "Add Python to PATH".
-    echo https://www.python.org/downloads/
+    echo [ERRO] Python 3.12 nao foi localizado depois da instalacao.
+    echo Feche esta janela, abra novamente o BAT ou instale Python 3.12 manualmente.
     goto :fail
 )
 
-echo [1/4] Python encontrado.
+echo [1/5] Python 3.12 confirmado: %PYTHON_COMMAND%
+
+if exist ".venv\Scripts\python.exe" (
+    ".venv\Scripts\python.exe" -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3,12) else 1)" >nul 2>&1
+    if errorlevel 1 (
+        echo [2/5] Ambiente antigo ou incompativel detectado. Recriando .venv...
+        rmdir /s /q ".venv"
+        if exist ".venv" (
+            echo [ERRO] Nao foi possivel remover o ambiente antigo.
+            goto :fail
+        )
+    )
+)
+
 if not exist ".venv\Scripts\python.exe" (
-    echo [2/4] Criando ambiente virtual...
+    echo [2/5] Criando ambiente virtual com Python 3.12...
     %PYTHON_COMMAND% -m venv .venv
     if errorlevel 1 (
         echo [ERRO] Nao foi possivel criar o ambiente virtual.
         goto :fail
     )
 ) else (
-    echo [2/4] Ambiente virtual existente.
+    echo [2/5] Ambiente virtual Python 3.12 existente.
 )
 
-echo [3/4] Instalando e atualizando dependencias Python...
+echo [3/5] Instalando dependencias compativeis...
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check --upgrade pip
 if errorlevel 1 (
     echo [ERRO] Falha ao preparar o pip.
@@ -51,48 +68,56 @@ if errorlevel 1 (
 )
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 (
-    echo [ERRO] Falha ao instalar as dependencias do projeto.
+    echo [ERRO] Falha ao instalar as dependencias.
     goto :fail
 )
 
 echo.
-echo Verificando FFmpeg...
+echo Validando NumPy e os modulos do aplicativo...
+".venv\Scripts\python.exe" -c "import numpy, fastapi, mido; from app import app; print('NumPy', numpy.__version__, '- dependencias carregadas')"
+if errorlevel 1 (
+    echo [ERRO] Uma biblioteca Python falhou ao carregar.
+    echo O ambiente foi instalado, mas o teste de inicializacao nao passou.
+    echo Verifique o Microsoft Visual C++ Runtime ou envie esta mensagem de erro.
+    goto :fail
+)
+
+echo.
+echo [4/5] Verificando FFmpeg...
 where ffmpeg >nul 2>nul
 if errorlevel 1 (
     echo FFmpeg nao encontrado. Tentando instalar pelo Windows Package Manager...
     where winget >nul 2>nul
     if errorlevel 1 (
-        echo [ERRO] O winget nao esta disponivel para instalar o FFmpeg automaticamente.
-        echo Instale o FFmpeg em https://www.gyan.dev/ffmpeg/builds/
+        echo [ERRO] O winget nao esta disponivel para instalar FFmpeg.
+        echo Instale em https://www.gyan.dev/ffmpeg/builds/
         goto :fail
     )
 
     winget install --id Gyan.FFmpeg --exact --silent --accept-package-agreements --accept-source-agreements
-    if errorlevel 1 echo [AVISO] O winget retornou um aviso; verificando se o FFmpeg ficou disponivel.
-
     set "PATH=%LOCALAPPDATA%\Microsoft\WinGet\Links;%ProgramFiles%\WinGet\Links;%PATH%"
     where ffmpeg >nul 2>nul
     if errorlevel 1 (
-        echo [AVISO] FFmpeg foi instalado, mas o Windows ainda nao atualizou o PATH.
-        echo Feche esta janela e execute este arquivo BAT novamente.
+        echo [ERRO] FFmpeg ainda nao esta disponivel no PATH.
+        echo Feche esta janela e execute o BAT novamente.
         goto :fail
     )
 )
 
 ffmpeg -version >nul 2>nul
 if errorlevel 1 (
-    echo [ERRO] O FFmpeg foi encontrado, mas nao conseguiu iniciar.
+    echo [ERRO] FFmpeg foi encontrado, mas nao conseguiu iniciar.
     goto :fail
 )
 
 echo FFmpeg pronto.
 echo.
-echo [4/4] Iniciando o Piano Studio V0.1...
-echo O navegador sera aberto em http://127.0.0.1:8765
-echo Para encerrar o aplicativo, feche esta janela.
+echo [5/5] Iniciando Piano Studio V0.1...
+echo Endereco local: http://127.0.0.1:8765
+echo Para encerrar, feche esta janela.
 echo.
 
-start "" /b cmd /c "timeout /t 2 /nobreak >nul & start http://127.0.0.1:8765"
+start "" /b cmd /c "timeout /t 3 /nobreak >nul & start http://127.0.0.1:8765"
 ".venv\Scripts\python.exe" app.py
 
 if errorlevel 1 (
@@ -100,8 +125,27 @@ if errorlevel 1 (
     echo [ERRO] O aplicativo foi encerrado com um erro.
     goto :fail
 )
-
 goto :end
+
+:find_python
+set "PYTHON_COMMAND="
+where py >nul 2>nul
+if not errorlevel 1 (
+    py -3.12 -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3,12) else 1)" >nul 2>&1
+    if not errorlevel 1 (
+        set "PYTHON_COMMAND=py -3.12"
+        exit /b 0
+    )
+)
+where python >nul 2>nul
+if not errorlevel 1 (
+    python -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3,12) else 1)" >nul 2>&1
+    if not errorlevel 1 (
+        set "PYTHON_COMMAND=python"
+        exit /b 0
+    )
+)
+exit /b 0
 
 :fail
 echo.
