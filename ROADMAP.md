@@ -59,6 +59,17 @@
 - [x] Corrigir o caminho de importação do script de preparação e testar execução fora da pasta raiz.
 - [ ] Confirmar a primeira separação de uma música real no computador do usuário.
 
+## V0.5.4 — Engine própria sem modelos externos
+- [x] Retirar Demucs, Dettato, PyTorch, torchaudio, Audio Separator e ONNX do pipeline de execução.
+- [x] Analisar a mixagem original diretamente com HPSS, saliência harmônica e rastreamento polifônico.
+- [x] Estimar melodia/harmonia e baixo em paralelo, sem depender de stems neurais.
+- [x] Processar espectrograma e filtros em blocos com atualização real de progresso.
+- [x] Remover downloads e pré-testes de pesos neurais do inicializador.
+- [x] Remover módulos, scripts e testes exclusivos da antiga pipeline neural.
+- [x] Limpar caches e pacotes neurais antigos durante a atualização.
+- [x] Mostrar na interface que a análise é DSP própria e não separação neural.
+- [ ] Validar a qualidade musical com músicas reais em diferentes estilos e gravações no Windows.
+
 ## V0.6 — Interface e fluxo
 - [ ] Dividir a conversão em etapas claras e progressivas.
 - [ ] Animações discretas entre etapas e nos estados de processamento.
@@ -74,8 +85,8 @@
 - [ ] Repetir os testes após as correções.
 
 ## Princípios
-- Processamento local, sem API paga obrigatória.
+- Processamento local com engine DSP própria; sem API paga ou pesos neurais obrigatórios.
 - Não incluir músicas enviadas pelo usuário no repositório.
 - Não apresentar estimativas como transcrição perfeita.
 - MIDI é a saída para ajustes manuais em outro programa; não criar editor visual de notas no fluxo principal.
-- Na V0.5, priorizar qualidade automática sobre velocidade de processamento.
+- A engine principal não pode depender de download de modelos treinados para iniciar.
