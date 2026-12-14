@@ -68,11 +68,7 @@ if errorlevel 1 (
     )
 
     winget install --id Gyan.FFmpeg --exact --silent --accept-package-agreements --accept-source-agreements
-    if errorlevel 1 (
-        echo [ERRO] A instalacao automatica do FFmpeg falhou.
-        echo Instale manualmente em https://www.gyan.dev/ffmpeg/builds/
-        goto :fail
-    )
+    if errorlevel 1 echo [AVISO] O winget retornou um aviso; verificando se o FFmpeg ficou disponivel.
 
     set "PATH=%LOCALAPPDATA%\Microsoft\WinGet\Links;%ProgramFiles%\WinGet\Links;%PATH%"
     where ffmpeg >nul 2>nul
@@ -96,7 +92,7 @@ echo O navegador sera aberto em http://127.0.0.1:8765
 echo Para encerrar o aplicativo, feche esta janela.
 echo.
 
-start "" /b cmd /c "timeout /t 2 /nobreak >nul & start "" http://127.0.0.1:8765"
+start "" /b cmd /c "timeout /t 2 /nobreak >nul & start http://127.0.0.1:8765"
 ".venv\Scripts\python.exe" app.py
 
 if errorlevel 1 (
