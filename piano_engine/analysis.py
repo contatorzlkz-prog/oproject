@@ -25,7 +25,7 @@ def _read_mono_pcm(path: str | Path) -> tuple[np.ndarray, int]:
         if sample_width != 2:
             raise ValueError("O áudio decodificado precisa estar em PCM de 16 bits.")
         if frame_count > sample_rate * 300:
-            raise ValueError("A V0.4 limita cada música a 5 minutos para controlar memória.")
+            raise ValueError("A V0.5 limita cada música a 5 minutos por conversão.")
         raw = wav.readframes(frame_count)
 
     samples = np.frombuffer(raw, dtype="<i2")
