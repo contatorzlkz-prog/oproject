@@ -2,6 +2,12 @@
 
 Aplicativo local que converte músicas MP3/WAV em uma interpretação de Grand Piano e exporta MIDI, MP3 e MP4 sincronizado.
 
+## V0.5.9 — Harmonic Foundation V2
+
+A análise agora estima tonalidade global e progressão de tríades com cromagrama, modelos de acordes maior/menor/diminuto e decodificação Viterbi para penalizar trocas de acorde sem sentido a cada quadro. A engine usa a progressão como base: filtra detecções fracas fora do acorde, preserva passagens diatônicas bem sustentadas e constrói voicings de piano com condução de vozes, além de um baixo de fundamental por acorde. A geração da base é limitada ao perfil completo; perfis focados continuam sem adicionar acompanhamento artificial.
+
+A base é uma estimativa harmônica da mixagem, não uma separação de instrumentos. Em gravações ambíguas, a tonalidade/acorde pode ser incerto e a engine pode errar a progressão.
+
 ## V0.5.8 — Rastreamento temporal e estabilidade musical
 
 A etapa de seleção agora usa histerese temporal baseada no histórico recente de cada nota, unindo pequenas falhas somente quando os dois lados mantêm evidência suficiente. Eventos curtos e fracos são filtrados com um limiar de confiança mais alto, enquanto ataques curtos e fortes continuam sendo preservados. A trilha de baixo usa um critério de confiança mais rigoroso para eventos curtos.
@@ -88,4 +94,4 @@ Os testes sintéticos verificam detecção polifônica de acordes e baixo simult
 - **V0.6:** reorganização da interface em etapas, animações discretas e escolha de saída MP3/MP4/MIDI/WAV.
 - **V0.7:** auditoria dos sistemas, avaliação com diferentes estilos e priorização das correções restantes.
 
-Versão atual: `0.5.8`.
+Versão atual: `0.5.9`.
