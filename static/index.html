@@ -19,7 +19,7 @@
       <button class="nav-item active" type="button"><span class="nav-symbol">＋</span><span>Nova conversão</span></button>
       <div class="sidebar-bottom">
         <div class="local-indicator"><span></span> Processamento local</div>
-        <div class="sidebar-version">PIANO STUDIO <span>V0.4.0</span></div>
+        <div class="sidebar-version">PIANO STUDIO <span>V0.5.0</span></div>
       </div>
     </aside>
 
@@ -77,7 +77,7 @@
               <div class="panel-heading"><div><div class="section-kicker">03 / ENGINE</div><h2>Análise detalhada</h2></div><span class="engine-tag">V0.4</span></div>
               <div class="track-row"><span class="track-swatch melody"></span><div><strong>Melodia e harmonia</strong><small>Várias notas agudas podem soar ao mesmo tempo.</small></div><span class="track-state">ATIVO</span></div>
               <div class="track-row"><span class="track-swatch bass"></span><div><strong>Baixo</strong><small>Notas graves alinhadas com a melodia.</small></div><span class="track-state">ATIVO</span></div>
-              <div class="engine-note">A análise usa mais resolução e várias passagens. Isso leva mais tempo, mas reduz a pressa em gerar notas. A voz e os instrumentos continuam misturados na faixa original.</div>
+              <div class="engine-note">Voz, baixo e acompanhamento são separados antes da identificação das notas. A bateria é analisada à parte como referência rítmica, sem virar notas aleatórias de piano. Na primeira conversão, o modelo é baixado e fica salvo neste computador.</div>
             </section>
 
             <button class="primary-button" id="analyzeButton" type="button" disabled><span>Converter para piano</span><span class="button-arrow">→</span></button>
@@ -104,8 +104,8 @@
               <div class="progress-message" id="progressMessage">Selecione uma música para começar.</div>
               <div class="steps" id="steps">
                 <div class="step" data-step="decode"><span class="step-icon">1</span><span><strong>Preparar áudio</strong><small>Decodificar e normalizar o sinal</small></span><span class="step-status"></span></div>
-                <div class="step" data-step="analysis"><span class="step-icon">2</span><span><strong>Análise polifônica</strong><small>Separar transientes e estimar notas</small></span><span class="step-status"></span></div>
-                <div class="step" data-step="midi"><span class="step-icon">3</span><span><strong>Montar piano</strong><small>Unir as notas em um único instrumento</small></span><span class="step-status"></span></div>
+                <div class="step" data-step="analysis"><span class="step-icon">2</span><span><strong>Análise polifônica</strong><small>Separar quatro faixas e identificar cada parte</small></span><span class="step-status"></span></div>
+                <div class="step" data-step="midi"><span class="step-icon">3</span><span><strong>Combinar a execução</strong><small>Unir as notas em um único instrumento</small></span><span class="step-status"></span></div>
                 <div class="step" data-step="synth"><span class="step-icon">4</span><span><strong>Renderizar áudio</strong><small>Grand Piano em 48 kHz</small></span><span class="step-status"></span></div>
                 <div class="step" data-step="video"><span class="step-icon">5</span><span><strong>Gerar MP4</strong><small>Barras e teclas sincronizadas</small></span><span class="step-status"></span></div>
               </div>
