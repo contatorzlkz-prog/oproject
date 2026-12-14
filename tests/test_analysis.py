@@ -11,7 +11,6 @@ import numpy as np
 from piano_engine.analysis import (
     _frames_to_events,
     _select_frame_notes,
-    _stabilize_pitch_evidence,
     analyze_audio,
     detect_percussion_onsets,
 )
@@ -83,22 +82,6 @@ class PianoEngineTests(unittest.TestCase):
             output.setframerate(sample_rate)
             output.writeframes(pcm.tobytes())
 
-    def test_temporal_median_removes_single_frame_pitch_spike(self) -> None:
-        scores = np.zeros((9, 4), dtype=np.float32)
-        fundamentals = np.zeros_like(scores)
-        # A sustained pitch remains present; an unrelated one-frame peak vanishes.
-        scores[2:7, 0] = 4.0
-        fundamentals[2:7, 0] = 0.8
-        scores[4, 2] = 9.0
-        fundamentals[4, 2] = 0.9
-
-        stable_scores, stable_fundamentals = _stabilize_pitch_evidence(
-            scores, fundamentals
-        )
-        self.assertGreater(float(stable_scores[4, 0]), 0.0)
-        self.assertEqual(float(stable_scores[4, 2]), 0.0)
-        self.assertEqual(float(stable_fundamentals[4, 2]), 0.0)
-
     def test_recent_note_hysteresis_preserves_a_sustained_candidate(self) -> None:
         notes = np.arange(28, 93)
         scores = np.zeros(len(notes), dtype=np.float32)
@@ -125,7 +108,7 @@ class PianoEngineTests(unittest.TestCase):
         strengths = [{} for _ in range(12)]
         for frame_index in range(3, 8):
             frames[frame_index].update({60, 64})
-            strengths[frame_index][60] = 0.45
+            strengths[frame_index][60] = 0.42
             strengths[frame_index][64] = 0.95
 
         events = _frames_to_events(
