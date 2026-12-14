@@ -26,9 +26,14 @@ class PianoVisualizerTests(unittest.TestCase):
             base, roll, note_rects, white_rects = _make_base(
                 width, height, "PIANO", label
             )
+            visible_events = [
+                (float(note["start"]), float(note["start"] + note["duration"]),
+                 int(note["midi"]), int(note["velocity"]), False)
+                for note in notes
+            ]
             frame = _render_frame(
                 base, roll, note_rects, white_rects,
-                notes, [], 0.0, 4.0,
+                visible_events, 0.0, 4.0,
             )
             self.assertEqual(frame.size, (width, height))
 
