@@ -2,9 +2,9 @@
 
 Aplicativo local que transforma músicas MP3/WAV em uma interpretação de Grand Piano e exporta MP3, MIDI e MP4 sincronizado.
 
-## V0.5.0
+## V0.5.1
 
-A V0.5 mudou a ordem do processamento: a mixagem é separada primeiro e as notas são identificadas depois, em cada faixa.
+A V0.5 mudou a ordem do processamento: a mixagem é separada primeiro e as notas são identificadas depois, em cada faixa. A V0.5.1 corrige o conflito de dependências que impedia a instalação no Windows.
 
 - Separa voz, bateria, baixo e acompanhamento.
 - Usa a faixa vocal como fonte de melodia; a voz original não entra no piano final.
@@ -19,6 +19,15 @@ A V0.5 mudou a ordem do processamento: a mixagem é separada primeiro e as notas
 - Refaz o visualizador do MP4 com barras alinhadas às teclas reais, teclado completo de 88 teclas, 30 fps e uma paleta azul discreta sem rótulos repetidos sobre cada nota.
 - Mantém as saídas MP3, MIDI e MP4 vertical 9:16 ou horizontal 16:9.
 - Confere MIDI, presença de áudio audível, duração, codecs, sincronização, 48 kHz estéreo, resolução e 30 fps antes de liberar os downloads. Arquivos reprovados não são marcados como concluídos.
+
+### Correções da V0.5.1
+
+- Atualiza NumPy para 2.2.6, exigido pelo Audio Separator 0.49.1, e SciPy para uma faixa compatível (1.13 ou superior e anterior à 2.0).
+- O inicializador verifica as dependências com `pip check`, importa os módulos necessários e roda os testes internos antes de abrir o aplicativo.
+- Os testes automatizados rodam em Windows e Linux com Python 3.12 e NumPy 2.
+- Um job separado valida a resolução do conjunto completo de dependências no Windows sem instalar os pacotes pesados.
+
+Ao atualizar uma instalação V0.5.0, extraia os arquivos novos sobre a pasta do projeto e execute o BAT atualizado. O ambiente `.venv` existente é reaproveitado; o pip ajusta as versões conforme o novo `requirements.txt`.
 
 ### Modelos e processamento local
 
@@ -56,4 +65,4 @@ Separação de fontes e reconhecimento de notas são estimativas. Vazamento entr
 - **V0.6:** reorganização da interface em etapas, animações discretas e escolha de saída MP3/MP4/MIDI/WAV.
 - **V0.7:** auditoria completa dos sistemas, testes com diferentes estilos e priorização das correções restantes.
 
-Versão atual: `0.5.0`.
+Versão atual: `0.5.1`.
