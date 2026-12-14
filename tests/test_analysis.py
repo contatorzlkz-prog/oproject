@@ -8,7 +8,13 @@ from pathlib import Path
 import mido
 import numpy as np
 
-from piano_engine.analysis import analyze_audio, detect_percussion_onsets
+from piano_engine.analysis import (
+    _frames_to_events,
+    _select_frame_notes,
+    _stabilize_pitch_evidence,
+    analyze_audio,
+    detect_percussion_onsets,
+)
 from piano_engine.midi import write_piano_midi
 
 
@@ -76,6 +82,76 @@ class PianoEngineTests(unittest.TestCase):
             output.setsampwidth(2)
             output.setframerate(sample_rate)
             output.writeframes(pcm.tobytes())
+
+    def test_temporal_median_removes_single_frame_pitch_spike(self) -> None:
+        scores = np.zeros((9, 4), dtype=np.float32)
+        fundamentals = np.zeros_like(scores)
+        # A sustained pitch remains present; an unrelated one-frame peak vanishes.
+        scores[2:7, 0] = 4.0
+        fundamentals[2:7, 0] = 0.8
+        scores[4, 2] = 9.0
+        fundamentals[4, 2] = 0.9
+
+        stable_scores, stable_fundamentals = _stabilize_pitch_evidence(
+            scores, fundamentals
+        )
+        self.assertGreater(float(stable_scores[4, 0]), 0.0)
+        self.assertEqual(float(stable_scores[4, 2]), 0.0)
+        self.assertEqual(float(stable_fundamentals[4, 2]), 0.0)
+
+    def test_recent_note_hysteresis_preserves_a_sustained_candidate(self) -> None:
+        notes = np.arange(28, 93)
+        scores = np.zeros(len(notes), dtype=np.float32)
+        fundamentals = np.zeros_like(scores)
+        scores[64 - 28] = 1.0
+        fundamentals[64 - 28] = 1.0
+        scores[60 - 28] = 0.39
+        fundamentals[60 - 28] = 0.85
+
+        cold_selection, _ = _select_frame_notes(
+            scores, fundamentals, notes,
+            low_note=55, high_note=88, maximum=4, relative_floor=0.40,
+        )
+        stable_selection, _ = _select_frame_notes(
+            scores, fundamentals, notes,
+            low_note=55, high_note=88, maximum=4, relative_floor=0.40,
+            recent_note_counts={60: 2},
+        )
+        self.assertNotIn(60, cold_selection)
+        self.assertIn(60, stable_selection)
+
+    def test_short_weak_events_are_rejected_but_strong_attacks_survive(self) -> None:
+        frames = [set() for _ in range(12)]
+        strengths = [{} for _ in range(12)]
+        for frame_index in range(3, 8):
+            frames[frame_index].update({60, 64})
+            strengths[frame_index][60] = 0.45
+            strengths[frame_index][64] = 0.95
+
+        events = _frames_to_events(
+            frames,
+            strengths,
+            hop_seconds=256 / 11025,
+            minimum_duration=0.075,
+            onset_correction=0.0,
+            release_correction=0.0,
+            velocity_base=70,
+            short_note_confidence=0.58,
+        )
+        detected = {event["midi"] for event in events}
+        self.assertNotIn(60, detected)
+        self.assertIn(64, detected)
+
+    def test_supported_gap_filling_requires_reliable_edges(self) -> None:
+        from piano_engine.analysis import _fill_supported_gaps
+
+        active = np.array([False, True, False, False, True, False])
+        unreliable = np.array([0.0, 0.9, 0.0, 0.0, 0.4, 0.0])
+        reliable = np.array([0.0, 0.9, 0.0, 0.0, 0.9, 0.0])
+        self.assertFalse(_fill_supported_gaps(active, unreliable)[2])
+        filled = _fill_supported_gaps(active, reliable)
+        self.assertTrue(filled[2])
+        self.assertTrue(filled[3])
 
     def test_full_profile_covers_lower_midrange_and_deeper_bass(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
