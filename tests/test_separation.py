@@ -49,7 +49,7 @@ class FakeSeparator:
         if callback:
             callback({
                 "models": 4,
-                "model_idx_in_bag": 0,
+                "model_idx_in_bag": 1,
                 "shift_idx": 0,
                 "segment_offset": 500,
                 "audio_length": 1000,
