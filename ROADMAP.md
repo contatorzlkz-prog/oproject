@@ -26,7 +26,10 @@
 - [x] Correção por evidências: filtrar notas duvidosas e ajustar início/fim.
 - [x] Combinação das fontes em uma única execução de piano e remoção de duplicações evidentes.
 - [x] Detecção da bateria como referência rítmica, sem torná-la notas de piano.
-- [x] Conferência de MIDI, MP3, MP4, duração, codecs, sincronização e proporção.
+- [x] Conferência de MIDI, MP3, MP4, duração, codecs, sincronização, 48 kHz estéreo, resolução e 30 fps.
+- [x] Separação ajustada para priorizar qualidade, com seis deslocamentos e 40% de sobreposição.
+- [x] Fusão entre faixas com comparação de tempo e sobreposição para eliminar duplicatas sem engolir repetições da mesma fonte.
+- [x] Dinâmica de notas recuperadas protegida contra associação com outro pitch.
 - [x] Bloqueio de arquivos parciais ou reprovados na conferência.
 - [x] Visualizador MP4 revisado: barras alinhadas às teclas, 88 teclas, 30 fps e menos poluição visual.
 - [ ] Validar a qualidade musical e o tempo de processamento em diferentes músicas no Windows.
@@ -49,4 +52,5 @@
 - Processamento local, sem API paga obrigatória.
 - Não incluir músicas enviadas pelo usuário no repositório.
 - Não apresentar estimativas como transcrição perfeita.
-- MIDI é a saída para ajustes manuais; o fluxo principal deve gerar a melhor interpretação automática possível.
+- MIDI é a saída para ajustes manuais em outro programa; não criar editor visual de notas no fluxo principal.
+- Na V0.5, priorizar qualidade automática sobre velocidade de processamento.
