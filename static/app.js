@@ -167,8 +167,9 @@ function applyProgress(job) {
     progressTitle.textContent = job.status === "completed" ? "Conversão concluída" : "Análise em andamento";
   }
 
-  const activeIndex = stageOrder.indexOf(job.stage);
-  const failedIndex = stageOrder.indexOf(job.failed_stage || job.stage);
+  const visibleStage = job.status === "error" ? (job.failed_stage || "analysis") : job.stage;
+  const activeIndex = stageOrder.indexOf(visibleStage);
+  const failedIndex = activeIndex;
   steps.forEach((step) => {
     const index = stageOrder.indexOf(step.dataset.step);
     step.classList.remove("active", "done", "error");
