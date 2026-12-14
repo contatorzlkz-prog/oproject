@@ -1,0 +1,44 @@
+# Plano de desenvolvimento
+
+## V0.1 — Fundamento de análise (implementando agora)
+- [x] Remover o projeto RONIN da árvore principal.
+- [x] Criar uma interface própria para o produto musical.
+- [x] Importar MP3/WAV e escolher enquadramento 9:16 ou 16:9.
+- [x] Exibir progresso por etapa e mensagem contextual.
+- [x] Estimar uma linha melódica e uma linha de baixo com análise FFT.
+- [x] Detectar impactos graves de forma aproximada.
+- [x] Exportar MIDI de rascunho em duas faixas de piano.
+- [ ] Validar a qualidade com músicas reais de estilos diferentes.
+
+## V0.2 — Melhorar a transcrição
+- Separar melhor melodia, harmônicos e acompanhamento.
+- Usar o contorno vocal como uma das referências da melodia, sem exportar a voz.
+- Distinguir baixo afinado de kick e outros transientes graves.
+- Medir confiança por nota e sinalizar trechos incertos.
+- Incluir editor para mover, apagar, adicionar e alongar notas.
+
+## V0.3 — Piano e reprodução
+- Integrar FluidSynth.
+- Permitir selecionar um SoundFont de piano local.
+- Oferecer Grand Piano como timbre padrão.
+- Reproduzir a interpretação e comparar com o áudio de referência.
+
+## V0.4 — Visualizador
+- Teclado fixo na base.
+- Barras de notas descendentes com duração real.
+- Azul para baixo/acompanhamento e verde para melodia.
+- Teclas iluminadas quando a nota chega ao teclado.
+- Controle de velocidade, enquadramento e área visível do teclado.
+
+## V1.0 — Renderização
+- Renderizar MP4 vertical 9:16 e horizontal 16:9.
+- Sincronizar áudio de piano, animação e linha do tempo.
+- Pré-visualizar antes da exportação.
+- Exibir progresso real de cada fase de renderização.
+- Salvar os projetos localmente e permitir reabrir uma conversão.
+
+## Princípios
+- Sem API paga ou serviço externo obrigatório.
+- Processamento local, por blocos, com uso de memória controlado.
+- Não apresentar análise aproximada como transcrição perfeita.
+- O progresso deve refletir etapas reais do trabalho, não uma barra animada sem relação com o processamento.

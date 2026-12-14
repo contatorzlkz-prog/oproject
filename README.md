@@ -1,116 +1,87 @@
-# RONIN — Browser Game Prototype
+# Piano Studio
 
-RONIN é um jogo de plataforma 2D em pixel art, feito em HTML, CSS e JavaScript, com módulos próprios para personagem, cenário, assets, clima e interface.
+Aplicativo local para transformar músicas em uma interpretação de piano e, na etapa final, gerar vídeos musicais sincronizados com o teclado e as notas descendentes.
 
-## Executar
+## Objetivo do produto
 
-1. Baixe ou extraia a pasta `ronin-project`.
-2. Execute `START-RONIN.bat` no Windows, ou inicie um servidor local na pasta:
-   ```bash
-   python -m http.server 8000
-   ```
-3. Abra `http://127.0.0.1:8000`.
+O usuário importa um MP3, escolhe o formato do vídeo e inicia a análise. O motor estima a linha melódica a partir do áudio misturado (incluindo o contorno melódico que pode estar presente na voz), acompanha as notas graves e identifica impactos de baixa frequência. Em seguida, organiza as estimativas em faixas MIDI de piano.
 
-Use um servidor local em vez de abrir o HTML diretamente com `file://`, para manter o salvamento local e os módulos carregando de forma consistente.
+A voz não será exportada como faixa de áudio. Ela funciona apenas como uma possível referência para estimar a melodia. O resultado final é uma interpretação instrumental de piano.
 
-## Entrada principal
+## Referência visual
 
-- **`index.html`** — tela inicial e primeira fatia jogável integrada.
-- **`workbench.html`** — atalhos para as prévias isoladas dos módulos.
+O visualizador é inspirado nos tutoriais de piano enviados como referência:
+- teclado fixo na parte inferior;
+- notas descendentes sincronizadas;
+- azul para acompanhamento grave;
+- verde para melodia;
+- destaque da tecla quando a nota chega ao teclado.
 
-## Controles
+A interface oferece dois enquadramentos:
+- Vertical 9:16: TikTok, Reels e YouTube Shorts.
+- Horizontal 16:9: YouTube tradicional.
 
-| Tecla | Ação |
-|---|---|
-| A / D ou ← / → | Mover |
-| W / Espaço / ↑ | Pular |
-| C / Shift | Dash |
-| S / ↓ | Rolar |
-| Z | Katana / combo |
-| X | Arremessar kunai |
-| L (segurar) | Carregar e executar o super golpe |
-| E | Interagir com o altar |
-| Esc | Pausar / voltar |
+## Estado atual — fundação V0.1
 
-Em dispositivos com toque, os controles aparecem durante o gameplay.
+Implementado nesta primeira etapa:
+- interface local em navegador;
+- importação de MP3/WAV;
+- seleção de proporção 9:16 ou 16:9;
+- painel de progresso com etapas identificáveis;
+- análise espectral própria usando FFT;
+- estimativa inicial de notas de melodia e baixo;
+- detecção aproximada de impactos graves;
+- geração de um MIDI de rascunho com duas faixas, ambas usando timbre de piano;
+- download do MIDI para revisão.
 
-## O que está integrado
+Ainda não implementado:
+- separação de fontes (voz, instrumentos e bateria);
+- transcrição polifônica completa e confiável;
+- editor visual para corrigir notas;
+- sintetização final com SoundFont;
+- renderização final do MP4;
+- pré-visualização do vídeo gerado com o áudio final.
 
-- Menu principal, configurações, créditos e transição cinematográfica.
-- Personagem original de 96×96 pixels com **13 animações e 72 quadros** (idle, corrida, salto, queda, aterrissagem, dash, rolagem, dano, katana, kunai e poderes elétricos).
-- Motor de cenário com céu em gradiente suave, ciclo automático de manhã/dia/tarde/noite, sol/lua, nuvens móveis e camadas de parallax pixel art.
-- Asset Pack com **66 sprites e 105 frames**, incluindo 11 assets prioritários redesenhados no V2, âncoras pela área opaca e alinhamento de superfície para plataformas.
-- Sistema único de clima reutilizado no menu e no gameplay: chuva em planos de profundidade, goteiras e ondulações conectadas apenas nas poças; pedras e piso seco não geram pixels de respingo soltos.
-- HUD modular, inicializado apenas quando a partida começa, com vida, arma, nome da região, prompt de interação e pausa.
-- Movimento, física básica, pulo, colisão com plataformas, dash, rolagem, efeitos visuais de katana, kunai e raio.
-- Interação com altar e salvamento local da posição do jogador (`localStorage`).
+A estimativa inicial é deliberadamente tratada como rascunho: em uma mixagem completa, frequências de voz, bateria e instrumentos podem se sobrepor. O motor não afirma separar essas fontes nesta versão.
 
-## Limites atuais — primeira fatia jogável
+## Tecnologias
 
-Esta versão já permite entrar no mundo, percorrer a área, pular plataformas, usar as animações/efeitos, interagir com o altar e retornar ao menu. Ainda não é um jogo completo:
+- Python + NumPy: análise digital do áudio e estimativa de notas.
+- FastAPI: serviço local e acompanhamento dos trabalhos.
+- TypeScript/JavaScript, HTML e CSS: interface e visualizador.
+- FFmpeg: decodificação dos MP3 para PCM.
+- MIDI: representação editável das notas estimadas.
 
-- Não há inimigos, IA, hitboxes de combate, dano aplicado a adversários ou chefes.
-- Não há objetivos de fase, progressão de capítulos, inventário ou sistema de missões.
-- Vida e arma já aparecem no HUD; o balanceamento e os sistemas completos de combate ainda precisam ser ligados.
-- O samurai atual é o sprite técnico existente. A arte/animação pode continuar recebendo melhorias sem reescrever o motor.
-- O salvamento é local ao navegador/dispositivo, não uma conta online ou nuvem.
+## Requisitos
 
-## Estrutura
+- Python 3.10 ou superior.
+- FFmpeg instalado e disponível no PATH.
+- Windows 10/11, Linux ou macOS.
 
-```text
-ronin-project/
-├── index.html
-├── workbench.html
-├── START-RONIN.bat
-├── css/
-│   ├── title-screen.css
-│   └── gameplay.css
-├── js/
-│   ├── title-screen.js
-│   ├── gameplay-runtime.js
-│   ├── character-sprites.js
-│   └── ronin-hud-runtime.js
-├── modules/
-│   ├── assets/       # biblioteca de sprites + editor/exportação
-│   ├── background/   # motor de parallax + preview
-│   ├── character/    # laboratório e preview de animações
-│   └── hud/          # HUD modular, CSS, markup e preview
-├── docs/
-└── project-manifest.json
-```
+Instalação:
 
-## APIs públicas
+1. Crie um ambiente virtual Python.
+2. Instale as dependências com `pip install -r requirements.txt`.
+3. Confirme que `ffmpeg -version` funciona no terminal.
+4. Execute `python app.py`.
+5. Abra `http://127.0.0.1:8765` no navegador.
 
-- `window.RoninTitleScreen` — menu, transição e ciclo da aplicação.
-- `window.RoninGameplayRuntime` — mundo, física e personagem jogável.
-- `window.RoninCharacterSprites` — sprites e metadados das animações.
-- `window.RoninParallaxBackground` — camadas, câmera e renderização.
-- `window.RoninAssetPack` — busca, metadados, animações e desenho dos assets.
-- `window.RoninWeatherSystem` — clima compartilhado entre menu e gameplay.
-- `window.RoninHUD` — estado visual do HUD.
-- `window.RoninAudio` — sons procedurais e volume.
+## Organização
 
-## Próxima evolução
+- `app.py`: API local, upload e acompanhamento dos trabalhos.
+- `piano_engine/analysis.py`: FFT, estimativa de notas e detecção de impactos graves.
+- `piano_engine/midi.py`: criação do MIDI.
+- `static/`: interface, progresso e visualizador.
 
-A próxima fase é conteúdo de gameplay: inimigos com hitboxes, dano/defesa real, objetivos de exploração e uma área maior. Novos assets devem entrar primeiro no Asset Pack e depois ser instanciados pelo `gameplay-runtime.js`, evitando sprites duplicados e sistemas paralelos.
+## Próximas etapas
 
+1. Melhorar a estimativa de melodia e baixo, avaliando também o contorno vocal sem exportar a voz.
+2. Criar um editor de notas para correção manual.
+3. Integrar um SoundFont de piano e sintetizar o MIDI.
+4. Construir o renderizador de notas descendentes e teclado.
+5. Exportar MP4 em 9:16 e 16:9, com áudio e animação sincronizados.
+6. Empacotar o serviço e a interface como aplicativo desktop.
 
-## Recent scene alignment fix
+## Precisão e direitos de uso
 
-- The playable path and near-ground scenery now track the gameplay camera at 1:1, preventing the floor and props from sliding against one another.
-- The moon and stars remain fixed to the sky layer; ambient sky drift no longer moves the moon with the cloud texture.
-- Suspended stone/wood platforms now receive cedar support posts using the existing `arch_wooden_post` asset.
-
-## Camera & motion polish
-
-- Critically damped, pixel-snapped camera follow with a stable rest state.
-- One integer render-camera coordinate is shared by all gameplay draw calls.
-- The title camera stays anchored; environmental weather supplies ambient motion.
-- The weather system is the single mist owner; its world-space bands are distributed across the full level and wrap without edge pops.
-
-
-## Integer pixel camera output
-
-- The game canvas uses the largest integer presentation scale that fits the viewport and is centered at 1:1 CSS-pixel size instead of being stretched to a fractional scale.
-- The parallax buffer matches that backing density; at 2x, camera and layer offsets can move in half-logical-pixel increments while staying crisp.
-- Letterboxing is intentional and protects pixel-art geometry from fractional browser scaling.
+A qualidade depende da gravação, da mixagem, da presença de instrumentos sobrepostos e da clareza das notas. O MIDI gerado nesta etapa precisa ser revisado antes de ser considerado uma transcrição fiel. O usuário deve possuir ou ter autorização para usar o áudio enviado e o material publicado.
