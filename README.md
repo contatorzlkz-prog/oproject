@@ -13,9 +13,12 @@ A V0.5 mudou a ordem do processamento: a mixagem é separada primeiro e as notas
 - Usa a bateria como referência rítmica, sem transformar batidas em notas de piano.
 - Detecta notas por modelo neural e aplica uma etapa de correção baseada nas evidências do próprio áudio: pode descartar notas duvidosas, corrigir início/fim e recuperar notas omitidas.
 - Consolida as notas das fontes em uma única execução polifônica de Grand Piano.
+- Prioriza a qualidade da separação sobre a velocidade: seis deslocamentos de análise e 40% de sobreposição no modelo Demucs.
+- Combina notas de fontes diferentes quando elas representam o mesmo evento, preservando repetições reais detectadas dentro da mesma faixa.
+- Notas recuperadas pelo corretor usam uma dinâmica de referência da própria faixa quando não existe uma nota original equivalente; não herdam a intensidade de outro pitch por proximidade de tempo.
 - Refaz o visualizador do MP4 com barras alinhadas às teclas reais, teclado completo de 88 teclas, 30 fps e uma paleta azul discreta sem rótulos repetidos sobre cada nota.
 - Mantém as saídas MP3, MIDI e MP4 vertical 9:16 ou horizontal 16:9.
-- Confere MIDI, presença de áudio audível, duração, codecs, sincronização e proporção do vídeo antes de liberar os downloads. Arquivos reprovados não são marcados como concluídos.
+- Confere MIDI, presença de áudio audível, duração, codecs, sincronização, 48 kHz estéreo, resolução e 30 fps antes de liberar os downloads. Arquivos reprovados não são marcados como concluídos.
 
 ### Modelos e processamento local
 
