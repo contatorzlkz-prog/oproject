@@ -132,7 +132,7 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
             )
 
         models = load_transcription_models(
-            ROOT / ".tools" / "dettato-models",
+            ROOT / ".tools" / "huggingface",
             progress=report_models,
         )
 
