@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sys
 import unittest
+from pathlib import Path
 
 import app
 
@@ -20,6 +21,20 @@ class ApplicationIntegrationTests(unittest.TestCase):
         self.assertNotIn("piano_engine.transcription", sys.modules)
         self.assertNotIn("demucs", sys.modules)
         self.assertNotIn("dettato", sys.modules)
+
+    def test_runtime_requirements_do_not_include_external_neural_models(self) -> None:
+        requirements = (Path(app.ROOT) / "requirements.txt").read_text(
+            encoding="utf-8"
+        ).casefold()
+        for package in (
+            "demucs",
+            "dettato",
+            "torch",
+            "torchaudio",
+            "audio-separator",
+            "onnxruntime",
+        ):
+            self.assertNotIn(package, requirements)
 
     def test_job_uses_native_analysis_function(self) -> None:
         self.assertTrue(callable(app.run_job))
