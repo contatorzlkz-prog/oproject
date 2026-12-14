@@ -437,12 +437,6 @@ def analyze_audio(
     low_energy = np.mean(harmonic[:90, :] ** 2, axis=0) if harmonic.size else np.array([])
     del harmonic
     source_duration = len(samples) / sample_rate
-    harmony = analyze_harmony(
-        scores,
-        notes,
-        hop_seconds=hop_seconds,
-        duration=source_duration,
-    )
 
     frame_count = scores.shape[0]
     melody_frames: list[set[int]] = []
@@ -527,7 +521,26 @@ def analyze_audio(
             progress("tracking", percent)
             last_percent = percent
 
-    del scores, fundamentals
+    # Harmony is estimated only from pitches that passed the polyphonic note
+    # tracker and its overtone rejection. Raw spectral salience alone can turn
+    # a single vocal formant stack into a false major/minor triad.
+    harmonic_evidence = np.zeros_like(scores)
+    for evidence_frame, (upper_notes, lower_notes) in enumerate(
+        zip(melody_frames, bass_frames)
+    ):
+        for pitch in upper_notes | lower_notes:
+            pitch_index = pitch - int(notes[0])
+            if 0 <= pitch_index < harmonic_evidence.shape[1]:
+                harmonic_evidence[evidence_frame, pitch_index] = scores[
+                    evidence_frame, pitch_index
+                ]
+    harmony = analyze_harmony(
+        harmonic_evidence,
+        notes,
+        hop_seconds=hop_seconds,
+        duration=source_duration,
+    )
+    del harmonic_evidence, scores, fundamentals
     melody = _frames_to_events(
         melody_frames,
         melody_strengths,
