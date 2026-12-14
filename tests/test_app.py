@@ -44,8 +44,9 @@ class ApplicationIntegrationTests(unittest.TestCase):
         self.assertTrue(callable(app.run_video_job))
         self.assertTrue(callable(app.generate_video))
         routes = {
-            (route.path, frozenset(route.methods or []))
+            (route.path, frozenset(getattr(route, "methods", set()) or set()))
             for route in app.app.routes
+            if hasattr(route, "methods")
         }
         self.assertIn(
             ("/api/jobs/{job_id}/video", frozenset({"POST"})),
