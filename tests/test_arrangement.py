@@ -78,6 +78,28 @@ class ArrangementTests(unittest.TestCase):
         self.assertEqual(len(result["melody"]), 2)
         self.assertEqual([event["start"] for event in result["melody"]], [0.10, 0.34])
 
+
+    def test_cross_stem_duplicate_does_not_swallow_repeat_from_original_stem(self) -> None:
+        vocals = {
+            "melody": [
+                {"midi": 69, "note": "A4", "start": 0.10, "duration": 0.70, "velocity": 90},
+                {"midi": 69, "note": "A4", "start": 0.45, "duration": 0.10, "velocity": 94},
+            ]
+        }
+        accompaniment = {
+            "melody": [
+                {"midi": 69, "note": "A4", "start": 0.12, "duration": 0.68, "velocity": 86}
+            ],
+            "bass": [],
+        }
+
+        result = build_piano_arrangement(
+            vocals, accompaniment, {"bass": []}, duration=1.0
+        )
+
+        self.assertEqual(len(result["melody"]), 2)
+        self.assertEqual([event["start"] for event in result["melody"]], [0.10, 0.45])
+
     def test_empty_stems_do_not_generate_empty_piano_file(self) -> None:
         with self.assertRaises(ValueError):
             build_piano_arrangement(
