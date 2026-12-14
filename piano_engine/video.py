@@ -266,7 +266,10 @@ def _render_frame(
                 )
 
             if start <= current_time < end:
-                active_notes[note] = is_bass and note not in active_notes
+                if is_bass:
+                    active_notes.setdefault(note, True)
+                else:
+                    active_notes[note] = False
 
     # Highlight active white keys, then black keys. Melody wins when the same
     # pitch appears in more than one source.
