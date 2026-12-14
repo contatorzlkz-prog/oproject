@@ -81,6 +81,14 @@
 - [x] Testar duração do MIDI, filtro de corte, validação da prévia e rota independente do MP4.
 - [ ] Validar a duração e a renderização completa com FluidSynth/FFmpeg no computador do usuário.
 
+## V0.5.7 — Redução de artefatos vocais e harmônicos
+- [x] Expandir a detecção de sobretons para os primeiros 16 harmônicos.
+- [x] Avaliar a força da fundamental com peso maior na seleção de notas.
+- [x] Manter candidatos adicionais antes do limite de polifonia, evitando descartar uma fundamental mais fraca antes de explicar seus parciais.
+- [x] Reavaliar relações harmônicas após a seleção para não depender da ordem de classificação.
+- [x] Adicionar testes com uma fonte harmônica semelhante a voz e com acorde independente.
+- [ ] Validar a redução de notas falsas em músicas reais de estilos diferentes.
+
 ## V0.6 — Interface e fluxo
 - [ ] Dividir a conversão em etapas claras e progressivas.
 - [ ] Animações discretas entre etapas e nos estados de processamento.
