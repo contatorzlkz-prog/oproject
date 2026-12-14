@@ -168,10 +168,11 @@ function applyProgress(job) {
   }
 
   const activeIndex = stageOrder.indexOf(job.stage);
+  const failedIndex = stageOrder.indexOf(job.failed_stage || job.stage);
   steps.forEach((step) => {
     const index = stageOrder.indexOf(step.dataset.step);
     step.classList.remove("active", "done", "error");
-    if (job.status === "error" && index === Math.max(0, activeIndex)) {
+    if (job.status === "error" && index === Math.max(0, failedIndex)) {
       step.classList.add("error");
     } else if (activeIndex >= 0 && index < activeIndex) {
       step.classList.add("done");
