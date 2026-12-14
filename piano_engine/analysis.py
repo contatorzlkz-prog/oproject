@@ -504,6 +504,24 @@ def analyze_audio(
                             melody_strength.pop(upper_note, None)
                             break
 
+            # Reject a weak low-frequency subharmonic when a much stronger
+            # upper fundamental explains the same harmonic family. This keeps
+            # a solo vocal's octave leakage from masquerading as a bass line.
+            for bass_note in list(bass):
+                bass_fundamental = float(
+                    fundamentals[frame_index, bass_note - int(notes[0])]
+                )
+                for upper_note in melody:
+                    if upper_note - bass_note not in harmonic_intervals:
+                        continue
+                    upper_fundamental = float(
+                        fundamentals[frame_index, upper_note - int(notes[0])]
+                    )
+                    if bass_fundamental < upper_fundamental * 0.20:
+                        bass.remove(bass_note)
+                        bass_strength.pop(bass_note, None)
+                        break
+
         previous_melody = set(melody)
         previous_bass = set(bass)
         melody_history.append(set(melody))
