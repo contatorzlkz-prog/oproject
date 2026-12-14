@@ -34,7 +34,13 @@ def _read_mono_pcm(path: str | Path) -> tuple[np.ndarray, int]:
     return samples.astype(np.float32) / 32768.0, sample_rate
 
 
-def _stft_magnitude(samples: np.ndarray, sample_rate: int, fft_size: int, hop: int) -> np.ndarray:
+def _stft_magnitude(
+    samples: np.ndarray,
+    sample_rate: int,
+    fft_size: int,
+    hop: int,
+    progress: ProgressCallback | None = None,
+) -> np.ndarray:
     padding = fft_size // 2
     frame_count = 1 + int(np.ceil(len(samples) / hop))
     padded = np.pad(samples, (padding, padding + hop))
@@ -47,18 +53,49 @@ def _stft_magnitude(samples: np.ndarray, sample_rate: int, fft_size: int, hop: i
         end = min(frame_count, start + 128)
         block = frames[start:end] * window[None, :]
         magnitude[start:end] = np.abs(np.fft.rfft(block, axis=1)).astype(np.float32)
+        if progress:
+            progress("spectrogram", int(5 + 90 * end / frame_count))
     return magnitude.T
 
 
 def _harmonic_component(magnitude: np.ndarray, progress: ProgressCallback | None) -> np.ndarray:
+    # Apply median filters in frame blocks. This keeps temporary memory bounded
+    # and provides real progress updates instead of a frozen percentage.
+    frame_count = magnitude.shape[1]
+    harmonic_reference = np.empty_like(magnitude)
     if progress:
-        progress("hpss", 10)
-    # HPSS-style median masks: persistent horizontal partials are retained,
-    # broadband vertical transients are reduced before pitch estimation.
-    harmonic_reference = median_filter(magnitude, size=(1, 17), mode="nearest")
-    if progress:
-        progress("hpss", 48)
-    percussive_reference = median_filter(magnitude, size=(15, 1), mode="nearest")
+        progress("hpss", 3)
+
+    block_frames = 128
+    time_radius = 8
+    for start in range(0, frame_count, block_frames):
+        end = min(frame_count, start + block_frames)
+        extended_start = max(0, start - time_radius)
+        extended_end = min(frame_count, end + time_radius)
+        filtered = median_filter(
+            magnitude[:, extended_start:extended_end],
+            size=(1, 17),
+            mode="nearest",
+        )
+        core_start = start - extended_start
+        harmonic_reference[:, start:end] = filtered[
+            :, core_start:core_start + (end - start)
+        ]
+        if progress:
+            progress("hpss", int(5 + 43 * end / frame_count))
+        del filtered
+
+    percussive_reference = np.empty_like(magnitude)
+    for start in range(0, frame_count, block_frames):
+        end = min(frame_count, start + block_frames)
+        percussive_reference[:, start:end] = median_filter(
+            magnitude[:, start:end],
+            size=(15, 1),
+            mode="nearest",
+        )
+        if progress:
+            progress("hpss", int(50 + 43 * end / frame_count))
+
     harmonic_power = harmonic_reference * harmonic_reference
     percussive_power = percussive_reference * percussive_reference
     mask = harmonic_power / (harmonic_power + percussive_power + 1e-9)
@@ -79,7 +116,15 @@ def _build_pitch_salience(
     # under a loud mix. The 0.65 exponent avoids over-amplifying empty bins.
     if progress:
         progress("salience", 5)
-    local_floor = median_filter(harmonic, size=(9, 1), mode="nearest")
+    local_floor = np.empty_like(harmonic)
+    frame_count = harmonic.shape[1]
+    for start in range(0, frame_count, 128):
+        end = min(frame_count, start + 128)
+        local_floor[:, start:end] = median_filter(
+            harmonic[:, start:end], size=(9, 1), mode="nearest"
+        )
+        if progress:
+            progress("salience", int(5 + 25 * end / frame_count))
     mean_floor = np.mean(harmonic, axis=0, keepdims=True) * 0.025
     whitened = harmonic / np.power(np.maximum(local_floor + mean_floor, 1e-7), 0.65)
     del local_floor, mean_floor
@@ -283,7 +328,9 @@ def analyze_audio(
     hop_seconds = hop / sample_rate
     if progress:
         progress("spectrogram", 5)
-    magnitude = _stft_magnitude(samples, sample_rate, fft_size, hop)
+    magnitude = _stft_magnitude(
+        samples, sample_rate, fft_size, hop, progress=progress
+    )
     if progress:
         progress("spectrogram", 100)
 
