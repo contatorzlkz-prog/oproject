@@ -36,6 +36,48 @@ class ArrangementTests(unittest.TestCase):
         self.assertEqual(bass_notes.count(45), 1)
         self.assertEqual(result["note_count"], 3)
 
+    def test_fuses_same_pitch_from_different_stems_with_small_timing_offset(self) -> None:
+        vocals = {
+            "melody": [
+                {
+                    "midi": 69, "note": "A4", "start": 0.10,
+                    "duration": 0.50, "velocity": 88, "confidence": 0.91,
+                }
+            ]
+        }
+        accompaniment = {
+            "melody": [
+                {
+                    "midi": 69, "note": "A4", "start": 0.17,
+                    "duration": 0.45, "velocity": 102, "confidence": 0.84,
+                }
+            ],
+            "bass": [],
+        }
+
+        result = build_piano_arrangement(
+            vocals, accompaniment, {"bass": []}, duration=1.0
+        )
+
+        self.assertEqual(len(result["melody"]), 1)
+        self.assertAlmostEqual(result["melody"][0]["start"], 0.10, places=3)
+        self.assertEqual(result["melody"][0]["velocity"], 102)
+
+    def test_keeps_repeated_same_pitch_notes_in_one_stem(self) -> None:
+        vocals = {
+            "melody": [
+                {"midi": 69, "note": "A4", "start": 0.10, "duration": 0.18, "velocity": 90},
+                {"midi": 69, "note": "A4", "start": 0.34, "duration": 0.18, "velocity": 94},
+            ]
+        }
+
+        result = build_piano_arrangement(
+            vocals, {"melody": [], "bass": []}, {"bass": []}, duration=1.0
+        )
+
+        self.assertEqual(len(result["melody"]), 2)
+        self.assertEqual([event["start"] for event in result["melody"]], [0.10, 0.34])
+
     def test_empty_stems_do_not_generate_empty_piano_file(self) -> None:
         with self.assertRaises(ValueError):
             build_piano_arrangement(
