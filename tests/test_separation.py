@@ -45,6 +45,16 @@ class FakeSeparator:
     def separate_audio_file(self, source: Path):
         if type(self).fail_first and len(type(self).instances) == 1:
             raise RuntimeError("could not create a primitive descriptor")
+        callback = self.kwargs.get("callback")
+        if callback:
+            callback({
+                "models": 4,
+                "model_idx_in_bag": 0,
+                "shift_idx": 0,
+                "segment_offset": 500,
+                "audio_length": 1000,
+                "state": "start",
+            })
         return None, {name: FakeTensor() for name in ("vocals", "drums", "bass", "other")}
 
 
@@ -141,6 +151,29 @@ class SeparationTests(unittest.TestCase):
         self.assertEqual(len(FakeSeparator.instances), 2)
         self.assertFalse(torch_module.backends.mkldnn.enabled)
         self.assertEqual(set(stems), {"vocals", "drums", "bass", "other"})
+
+    def test_demucs_chunk_progress_is_forwarded_to_application(self) -> None:
+        torch_module = FakeTorch("AVX2")
+        demucs_package, api_module = self._fake_demucs_modules()
+        progress_events = []
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "input.wav"
+            source.write_bytes(b"audio-data" * 1000)
+            with patch.dict(sys.modules, {
+                "torch": torch_module,
+                "demucs": demucs_package,
+                "demucs.api": api_module,
+            }):
+                separate_sources(
+                    input_audio=source,
+                    output_dir=root / "stems",
+                    model_dir=root / "models",
+                    progress=lambda stage, value: progress_events.append((stage, value)),
+                )
+
+        self.assertIn(("separation", 37), progress_events)
 
     def test_rejects_a_separator_that_omits_a_stem(self) -> None:
         class MissingStemSeparator(FakeSeparator):
