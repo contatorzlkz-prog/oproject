@@ -296,6 +296,8 @@ def _job_file(job_id: str, filename: str, media_type: str, download_name: str) -
     target = DATA_DIR / job_id / filename
     if not job or not target.exists():
         raise HTTPException(status_code=404, detail="Este arquivo ainda não está disponível.")
+    if job.get("status") != "completed":
+        raise HTTPException(status_code=409, detail="O arquivo ainda não passou pela conferência final.")
     return FileResponse(target, media_type=media_type, filename=download_name)
 
 
