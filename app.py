@@ -13,10 +13,7 @@ from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadF
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from piano_engine.analysis import detect_percussion_onsets
-from piano_engine.arrangement import build_piano_arrangement
-from piano_engine.separation import separate_sources
-from piano_engine.transcription import load_transcription_models, transcribe_stem
+from piano_engine.analysis import analyze_audio, detect_percussion_onsets
 from piano_engine.validation import validate_export_bundle
 from piano_engine.midi import write_piano_midi
 from piano_engine.synthesis import render_piano_audio
@@ -27,7 +24,8 @@ DATA_DIR = ROOT / "data" / "jobs"
 STATIC_DIR = ROOT / "static"
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".mp3", ".wav"}
-VERSION = "0.5.3"
+VERSION = "0.5.4"
+ENGINE_NAME = "Native DSP / HPSS + Harmonic Salience"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 app = FastAPI(title="Piano Studio", version=VERSION)
@@ -77,8 +75,8 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
     global ACTIVE_JOB_ID
     job_dir = DATA_DIR / job_id
     decoded_path = job_dir / "decoded-stereo.wav"
-    stem_dir = job_dir / "stems"
     mono_dir = job_dir / "analysis"
+    mono_path = mono_dir / "mix-mono.wav"
     midi_path = job_dir / "piano-arrangement.mid"
     audio_path = job_dir / "piano-grand.mp3"
     video_path = job_dir / "piano-visualizer.mp4"
@@ -94,122 +92,119 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
         if not ffprobe:
             raise RuntimeError("FFprobe não foi encontrado. Reinstale o pacote FFmpeg completo.")
 
-        update_job(job_id, status="processing", stage="decode", percent=3, message="Preparando o áudio original em estéreo.")
+        update_job(
+            job_id, status="processing", stage="decode", percent=3,
+            message="Preparando a mixagem original para análise local.",
+        )
         _decode_audio(ffmpeg, source_path, decoded_path, channels=2, sample_rate=44100)
         duration = _wave_duration(decoded_path)
 
-        def report_separation(stage: str, percent: int) -> None:
-            if stage == "model":
-                overall = 7 + int(percent * 0.07)
-                message = "Carregando o modelo de separação pela primeira vez." if percent < 100 else "Modelo carregado. Separando as faixas."
-            elif stage == "separation":
-                overall = 14 + int(percent * 0.19)
-                message = "Separando voz, bateria, baixo e acompanhamento."
-            elif stage == "fallback":
-                overall = 18
-                message = "Ajustando o backend de CPU e repetindo a separação."
-            else:
-                overall = 33
-                message = "Conferindo as quatro faixas separadas."
-            update_job(job_id, stage="analysis", percent=min(34, overall), message=message)
-
-        stems = separate_sources(decoded_path, stem_dir, ROOT / ".tools" / "demucs", report_separation)
         mono_dir.mkdir(parents=True, exist_ok=True)
-        drums_mono = _decode_audio(
-            ffmpeg, stems["drums"], mono_dir / "drums.wav",
-            channels=1, sample_rate=11025,
-        )
-        update_job(
-            job_id, stage="analysis", percent=35,
-            message="Faixas separadas. Carregando o detector de notas.",
+        _decode_audio(
+            ffmpeg, source_path, mono_path, channels=1, sample_rate=11025
         )
 
-        def report_models(stage: str, value: int) -> None:
-            overall = 35 + int(value * 0.07)
-            message = (
-                "Baixando e carregando os modelos de detecção pela primeira vez."
-                if value < 100 else "Modelos de detecção carregados."
+        def report_analysis(stage: str, value: int) -> None:
+            ranges = {
+                "spectrogram": (7, 25, "Calculando o espectrograma em blocos."),
+                "hpss": (26, 45, "Separando harmônicos e transientes por análise espectral."),
+                "salience": (46, 63, "Calculando a evidência de cada nota e seus harmônicos."),
+                "tracking": (64, 84, "Acompanhando melodia, acordes e baixo ao longo da música."),
+            }
+            start_value, end_value, message = ranges.get(
+                stage, (7, 84, "Analisando a mixagem.")
+            )
+            percent = start_value + int(
+                max(0, min(100, value)) * (end_value - start_value) / 100
             )
             update_job(
-                job_id, stage="analysis", percent=min(42, overall),
+                job_id,
+                stage="analysis",
+                percent=min(84, percent),
                 message=message,
             )
 
-        models = load_transcription_models(
-            ROOT / ".tools" / "huggingface",
-            progress=report_models,
+        update_job(
+            job_id, stage="analysis", percent=6,
+            message="Engine própria iniciada. Nenhum modelo externo será baixado.",
         )
-
-        def transcribe_role(stem_name: str, role: str, label: str, start: int) -> dict:
-            def report(stage: str, value: int) -> None:
-                if stage == "prepare":
-                    local = int(value * 0.06)
-                elif stage == "inference":
-                    local = 6 + int(value * 0.88)
-                else:
-                    local = 100
-                overall = start + int(local * 0.14)
-                update_job(
-                    job_id,
-                    stage="analysis",
-                    percent=min(start + 14, overall),
-                    message="Detectando e corrigindo notas na faixa " + label + ".",
-                )
-
-            return transcribe_stem(
-                stems[stem_name], role, models, progress=report
+        analysis = analyze_audio(
+            mono_path,
+            progress=report_analysis,
+            profile="full",
+        )
+        melody = analysis["melody"]
+        bass = analysis["bass"]
+        if not melody and not bass:
+            raise RuntimeError(
+                "A análise não encontrou notas confiáveis nesta gravação. "
+                "Tente um áudio mais limpo ou com instrumentos mais definidos."
             )
 
-        vocal_result = transcribe_role("vocals", "vocal", "vocal", 42)
-        other_result = transcribe_role("other", "other", "instrumental", 56)
-        bass_result = transcribe_role("bass", "bass", "baixo", 70)
-
+        rhythmic_impacts = detect_percussion_onsets(mono_path)
+        note_count = len(melody) + len(bass)
         update_job(
-            job_id, stage="analysis", percent=85,
-            message="Analisando a bateria como referência rítmica.",
+            job_id, stage="midi", percent=86,
+            message="Montando uma execução simultânea de piano a partir das notas detectadas.",
         )
-        drum_onsets = detect_percussion_onsets(drums_mono)
-
-        arrangement = build_piano_arrangement(vocal_result, other_result, bass_result, duration)
-        melody = arrangement["melody"]
-        bass = arrangement["bass"]
-        update_job(job_id, stage="midi", percent=87, message="Consolidando as notas simultâneas em uma única execução de piano.")
         write_piano_midi(midi_path, melody, bass, duration=duration)
 
         def report_synthesis(stage: str, percent: int) -> None:
-            update_job(job_id, stage="synth", percent=min(93, 88 + int(percent * 0.045)), message="Renderizando o piano com dinâmica e sustentação.")
-        render_piano_audio(midi_path, audio_path, ROOT, ffmpeg, progress=report_synthesis)
+            update_job(
+                job_id, stage="synth",
+                percent=min(93, 87 + int(percent * 0.06)),
+                message="Renderizando o Grand Piano.",
+            )
+        render_piano_audio(
+            midi_path, audio_path, ROOT, ffmpeg,
+            progress=report_synthesis,
+        )
 
         def report_video(stage: str, percent: int) -> None:
-            update_job(job_id, stage="video", percent=min(98, 93 + int(percent * 0.045)), message="Renderizando o visualizador sincronizado com o áudio.")
-        render_piano_video(melody, bass, audio_path, video_path, duration, output_format, ffmpeg, progress=report_video)
+            update_job(
+                job_id, stage="video",
+                percent=min(98, 93 + int(percent * 0.05)),
+                message="Renderizando o visualizador sincronizado.",
+            )
+        render_piano_video(
+            melody, bass, audio_path, video_path, duration,
+            output_format, ffmpeg, progress=report_video,
+        )
 
-        update_job(job_id, stage="video", percent=99, message="Conferindo MIDI, áudio, vídeo, duração e sincronização.")
-        verification = validate_export_bundle(midi_path, audio_path, video_path, ffmpeg, ffprobe, duration, output_format)
+        update_job(
+            job_id, stage="video", percent=99,
+            message="Conferindo MIDI, áudio, vídeo, duração e sincronização.",
+        )
+        verification = validate_export_bundle(
+            midi_path, audio_path, video_path, ffmpeg, ffprobe,
+            duration, output_format,
+        )
         result = {
             "duration": round(duration, 2),
             "melody_notes": len(melody),
             "bass_notes": len(bass),
-            "note_count": arrangement["note_count"],
+            "note_count": note_count,
             "melody_preview": melody[:16],
             "bass_preview": bass[:16],
-            "average_simultaneous_notes": arrangement["average_simultaneous_notes"],
-            "method": "Four-stem separation + neural note detection + evidence correction",
-            "stem_transcription_stats": {
-                "vocals": vocal_result["stats"],
-                "accompaniment": other_result["stats"],
-                "bass": bass_result["stats"],
-            },
-            "stem_note_counts": arrangement["source_note_counts"],
-            "drum_hits": len(drum_onsets),
-            "separation_model": "Demucs htdemucs_ft (4 stems)",
+            "average_simultaneous_notes": analysis["average_simultaneous_notes"],
+            "analysis_coverage": analysis["coverage"],
+            "method": analysis["method"],
+            "analysis_engine": ENGINE_NAME,
+            "drum_hits": len(rhythmic_impacts),
+            "separation_model": "none - native signal processing",
             "format": output_format,
             "format_label": "Vertical 9:16" if output_format == "9:16" else "Horizontal 16:9",
-            "audio_loudness": "alvo de -14 LUFS / -1 dBTP",
             "synthesizer": "FluidSynth + GeneralUser GS Grand Piano",
             "verification": verification,
         }
-        update_job(job_id, status="completed", stage="completed", percent=100, message="Piano e vídeo conferidos e prontos para baixar.", result=result, download_url="/api/jobs/" + job_id + "/midi", audio_url="/api/jobs/" + job_id + "/audio", video_url="/api/jobs/" + job_id + "/video")
+        update_job(
+            job_id, status="completed", stage="completed", percent=100,
+            message="Piano e vídeo conferidos e prontos para baixar.",
+            result=result,
+            download_url="/api/jobs/" + job_id + "/midi",
+            audio_url="/api/jobs/" + job_id + "/audio",
+            video_url="/api/jobs/" + job_id + "/video",
+        )
     except Exception as exc:
         diagnostic_path = job_dir / "pipeline-error.log"
         full_traceback = traceback.format_exc()
