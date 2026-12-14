@@ -1,11 +1,11 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Piano Studio V0.4.0 - Inicializador
+title Piano Studio V0.5.0 - Inicializador
 
 echo.
 echo  PIANO STUDIO ^| V0.4.0
-echo  Preparando a engine polifonica e o exportador MP4...
+echo  Preparando separacao de audio, deteccao musical e exportacao...
 echo.
 
 call :find_python
@@ -46,12 +46,12 @@ if not exist ".venv\Scripts\python.exe" (
     echo [2/6] Ambiente virtual existente.
 )
 
-echo [3/6] Instalando dependencias da engine...
+echo [3/6] Instalando dependencias, incluindo o separador de audio...
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check --upgrade pip
 if errorlevel 1 goto :fail
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 goto :fail
-".venv\Scripts\python.exe" -c "import numpy, scipy, PIL, fastapi, mido; from app import app; print('Dependencias e engine carregadas')"
+".venv\Scripts\python.exe" -c "import numpy, scipy, PIL, fastapi, mido; from audio_separator.separator import Separator; from app import app; print('Dependencias, separador e engine carregados')"
 if errorlevel 1 (
     echo [ERRO] Falha ao carregar uma dependencia. Confira o Microsoft Visual C++ Runtime.
     goto :fail
@@ -74,6 +74,8 @@ if errorlevel 1 (
     )
 )
 ffmpeg -version >nul 2>nul
+if errorlevel 1 goto :fail
+ffprobe -version >nul 2>nul
 if errorlevel 1 goto :fail
 
 echo [5/6] Preparando FluidSynth e Grand Piano...
