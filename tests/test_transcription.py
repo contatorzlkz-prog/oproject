@@ -40,7 +40,7 @@ class FakeRepairer:
                 "pitch": np.array([69, 45, 80, 40], dtype=np.int64),
                 "score": np.array([0.95, 0.93, 0.20, 0.99], dtype=np.float32),
             },
-            {"pitch": np.array([69, 45, 80, 40], dtype=np.int64)},
+            {"pitch": np.array([69, 45, 80, 40], dtype=np.int64), "onset": np.array([0.10, 0.30, 0.50, 0.70], dtype=np.float64), "conf": np.array([0.80, 0.70, 0.99, 0.90], dtype=np.float32)},
             {"transcribed": 4, "kept": 3, "dropped": 1, "inserted": 0},
         )
 
@@ -68,6 +68,7 @@ class NeuralTranscriptionTests(unittest.TestCase):
 
         self.assertEqual([item["midi"] for item in result["melody"]], [69])
         self.assertEqual([item["midi"] for item in result["bass"]], [45, 40])
+        self.assertEqual(result["melody"][0]["velocity"], 106)
         self.assertEqual(result["stats"]["accepted"], 3)
 
     def test_tuning_correction_maps_notes_back_to_source_timeline(self) -> None:
@@ -91,6 +92,7 @@ class NeuralTranscriptionTests(unittest.TestCase):
 
         # The retune ratio is 2, so the first event's 0.10s onset maps to 0.20s.
         self.assertAlmostEqual(result["melody"][0]["start"], 0.20, places=3)
+        self.assertEqual(result["melody"][0]["velocity"], 106)
         self.assertEqual(result["bass"], [])
 
     def test_rejects_unknown_stem_role(self) -> None:
