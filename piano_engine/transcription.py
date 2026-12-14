@@ -137,8 +137,10 @@ def transcribe_stem(
         repaired["score"],
     ):
         confidence = float(score_value)
+        if not np.isfinite(confidence) or not np.isfinite(onset) or not np.isfinite(offset):
+            continue
         pitch = int(pitch_value)
-        if confidence < 0.50:
+        if confidence < 0.50 or not 0 <= pitch <= 127:
             continue
         if role == "vocal" and not 36 <= pitch <= 96:
             continue
