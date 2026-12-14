@@ -86,6 +86,8 @@ def separate_sources(
     }
     for output_file in output_files:
         output_path = Path(output_file)
+        if not output_path.is_absolute():
+            output_path = destination / output_path
         stem_name = output_path.stem.lower()
         for key, marker in expected.items():
             if marker in stem_name:
