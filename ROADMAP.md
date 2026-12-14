@@ -97,6 +97,16 @@
 - [x] Adicionar testes para picos espectrais isolados, histerese, lacunas e eventos curtos.
 - [ ] Validar a redução de fragmentação e falsos eventos em músicas reais.
 
+## V0.5.9 — Harmonic Foundation V2
+- [x] Extrair cromagrama por classe de altura a partir da saliência harmônica.
+- [x] Estimar tonalidade maior/menor pela distribuição global de classes de altura.
+- [x] Comparar tríades maiores, menores e diminutas com suporte de baixo.
+- [x] Aplicar decodificação Viterbi com penalidade de transição para estabilizar progressões.
+- [x] Filtrar eventos fracos que não combinam com o acorde ou tonalidade estimados.
+- [x] Gerar voicings de piano e notas fundamentais de baixo, com condução de vozes entre acordes.
+- [x] Adicionar testes de progressão, filtragem e geração de base harmônica.
+- [ ] Validar acordes e tonalidade em músicas reais com diferentes estilos e mixagens.
+
 ## V0.6 — Interface e fluxo
 - [ ] Dividir a conversão em etapas claras e progressivas.
 - [ ] Animações discretas entre etapas e nos estados de processamento.
