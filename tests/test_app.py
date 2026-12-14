@@ -6,8 +6,8 @@ import app
 
 
 class ApplicationIntegrationTests(unittest.TestCase):
-    def test_app_imports_and_reports_v052(self) -> None:
-        self.assertEqual(app.VERSION, "0.5.2")
+    def test_app_imports_and_reports_v053(self) -> None:
+        self.assertEqual(app.VERSION, "0.5.3")
         self.assertIsNotNone(app.app)
 
 
