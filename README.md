@@ -28,6 +28,8 @@ A V0.5 mudou a ordem do processamento: a mixagem é separada primeiro e as notas
 - Detecta CPUs sem recursos vetoriais modernos e desativa oneDNN para usar os kernels nativos do PyTorch. Se outro CPU ainda apresentar erro de criação de primitive, o separador tenta novamente uma vez sem oneDNN.
 - Faz o download dos pesos do Demucs e do Dettato no CMD, antes de abrir a interface. Um teste sintético curto verifica que as quatro faixas podem ser geradas.
 - Salva o traceback completo de cada conversão em `data/jobs/<id>/pipeline-error.log`; em caso de falha, a interface oferece um link para esse diagnóstico.
+- O script de preparação adiciona explicitamente a raiz do projeto a `sys.path`, então consegue importar `piano_engine` mesmo quando iniciado como `python scripts\\prepare_models.py`.
+- Um teste executa o bootstrap a partir de uma pasta de trabalho externa para impedir que o erro `No module named 'piano_engine'` volte.
 - O inicializador verifica dependências, imports e testes antes de iniciar o aplicativo.
 
 Ao atualizar uma instalação anterior, extraia os arquivos novos sobre a pasta do projeto e execute o BAT atualizado. O ambiente `.venv` existente é reaproveitado; o instalador remove o Audio Separator e os componentes ONNX antigos, instala Demucs diretamente e prepara os modelos pelo CMD.
