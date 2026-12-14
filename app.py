@@ -224,9 +224,12 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
         except OSError:
             diagnostic_path = None
         error_message = str(exc).strip() or exc.__class__.__name__
+        previous_state = get_job_snapshot(job_id) or {}
+        failed_stage = previous_state.get("stage", "analysis")
         changes = {
             "status": "error",
             "stage": "error",
+            "failed_stage": failed_stage,
             "message": error_message,
             "percent": 0,
         }
