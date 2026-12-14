@@ -47,17 +47,19 @@ if not exist ".venv\Scripts\python.exe" (
 )
 
 echo [3/6] Instalando somente as bibliotecas usadas pela engine propria...
-".venv\Scripts\python.exe" -m pip install --disable-pip-version-check --upgrade pip
-if errorlevel 1 goto :dependency_fail
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 goto :dependency_fail
 
-echo [3/6] Removendo modelos e pacotes neurais antigos...
-".venv\Scripts\python.exe" -m pip uninstall -y audio-separator demucs dettato torch torchaudio torchvision onnx-weekly onnx2torch-py313 onnxruntime onnxruntime-gpu onnxruntime-directml >nul 2>&1
-if exist ".tools\demucs" rmdir /s /q ".tools\demucs"
-if exist ".tools\huggingface" rmdir /s /q ".tools\huggingface"
-if exist ".tools\audio-separator-models" rmdir /s /q ".tools\audio-separator-models"
-".venv\Scripts\python.exe" -m pip cache purge >nul 2>&1
+if not exist ".tools" mkdir ".tools"
+if not exist ".tools\native-dsp-v054-cleanup.ok" (
+    echo [3/6] Removendo modelos e pacotes neurais antigos uma unica vez...
+    ".venv\Scripts\python.exe" -m pip uninstall -y audio-separator demucs dettato torch torchaudio torchvision onnx-weekly onnx2torch-py313 onnxruntime onnxruntime-gpu onnxruntime-directml >nul 2>&1
+    if exist ".tools\demucs" rmdir /s /q ".tools\demucs"
+    if exist ".tools\huggingface" rmdir /s /q ".tools\huggingface"
+    if exist ".tools\audio-separator-models" rmdir /s /q ".tools\audio-separator-models"
+    ".venv\Scripts\python.exe" -m pip cache purge >nul 2>&1
+    echo Native DSP cleanup complete> ".tools\native-dsp-v054-cleanup.ok"
+)
 
 echo [3/6] Conferindo dependencias...
 ".venv\Scripts\python.exe" -m pip check
