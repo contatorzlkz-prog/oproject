@@ -1,7 +1,8 @@
 # Plano de desenvolvimento
 
-## V0.1 — Fundamento de análise (implementando agora)
+## V0.1 — Fundação executável
 - [x] Criar uma base limpa para o aplicativo musical.
+- [x] Criar inicializador Windows que configura o ambiente e inicia o servidor.
 - [x] Criar uma interface própria para o produto musical.
 - [x] Importar MP3/WAV e escolher enquadramento 9:16 ou 16:9.
 - [x] Exibir progresso por etapa e mensagem contextual.
