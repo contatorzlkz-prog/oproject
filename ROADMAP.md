@@ -89,6 +89,15 @@
 - [x] Adicionar testes com uma fonte harmônica semelhante a voz e com acorde independente.
 - [ ] Validar a redução de notas falsas em músicas reais de estilos diferentes.
 
+## V0.5.8 — Rastreamento temporal e estabilidade musical
+- [x] Aplicar mediana temporal à evidência de cada nota antes da seleção.
+- [x] Implementar histerese em três quadros para reduzir trocas e cortes de notas sustentadas.
+- [x] Unir pequenas falhas somente quando há evidência confiável antes e depois da lacuna.
+- [x] Exigir confiança maior em eventos curtos e fracos, preservando ataques curtos fortes.
+- [x] Aplicar critério mais rigoroso a eventos curtos do baixo.
+- [x] Adicionar testes para picos espectrais isolados, histerese, lacunas e eventos curtos.
+- [ ] Validar a redução de fragmentação e falsos eventos em músicas reais.
+
 ## V0.6 — Interface e fluxo
 - [ ] Dividir a conversão em etapas claras e progressivas.
 - [ ] Animações discretas entre etapas e nos estados de processamento.
