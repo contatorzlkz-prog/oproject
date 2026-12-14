@@ -232,7 +232,12 @@ class PianoEngineTests(unittest.TestCase):
             }
             self.assertLessEqual(
                 len(middle_notes), 1,
-                f"One harmonic source produced false simultaneous notes: {middle_notes}",
+                "One harmonic source produced false simultaneous notes: "
+                f"{middle_notes}; harmony={result.get('harmony')}; "
+                "melody_events="
+                f"{[(e['midi'], e.get('inserted'), e['confidence'], e['start'], e['duration']) for e in result['melody']]} "
+                "bass_events="
+                f"{[(e['midi'], e.get('inserted'), e['confidence'], e['start'], e['duration']) for e in result['bass']]}",
             )
             self.assertIn(57, middle_notes)
 
