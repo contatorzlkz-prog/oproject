@@ -4,7 +4,7 @@ Aplicativo local que converte músicas MP3/WAV em uma interpretação de Grand P
 
 ## V0.5.8 — Rastreamento temporal e estabilidade musical
 
-A etapa de seleção de notas agora usa estabilização mediana da evidência espectral, histerese temporal para notas sustentadas e união de pequenas falhas somente quando os dois lados mantêm evidência suficiente. Eventos curtos e fracos são filtrados com um limiar de confiança mais alto, enquanto ataques curtos e fortes continuam sendo preservados. A trilha de baixo usa um critério de confiança mais rigoroso para eventos curtos.
+A etapa de seleção agora usa histerese temporal baseada no histórico recente de cada nota, unindo pequenas falhas somente quando os dois lados mantêm evidência suficiente. Eventos curtos e fracos são filtrados com um limiar de confiança mais alto, enquanto ataques curtos e fortes continuam sendo preservados. A trilha de baixo usa um critério de confiança mais rigoroso para eventos curtos.
 
 ## V0.5.7 — Redução de notas falsas por harmônicos
 
