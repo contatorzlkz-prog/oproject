@@ -10,6 +10,13 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
+# When this file is launched as "python scripts\\prepare_models.py",
+# Python puts only the scripts directory at sys.path[0], not the project root.
+# Add the root explicitly so local packages such as piano_engine are importable.
+ROOT_TEXT = str(ROOT)
+if ROOT_TEXT not in sys.path:
+    sys.path.insert(0, ROOT_TEXT)
+
 TOOLS_DIR = ROOT / ".tools"
 MARKER = TOOLS_DIR / "models-preflight-v053.ok"
 
