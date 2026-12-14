@@ -128,13 +128,41 @@ def transcribe_stem(
         repaired["offset"] = repaired["offset"] * ratio
 
     duration = source.seconds
+
+    # Dettato's native MIDI conversion derives velocity from the original
+    # transcriber's onset confidence (20 + 107 * confidence). The evidence
+    # repair score is only a keep/insert probability, not musical loudness.
+    raw_onsets = np.asarray(raw.get("onset", []), dtype=np.float64) * ratio
+    raw_pitches = np.asarray(raw.get("pitch", []), dtype=np.int64)
+    raw_confidences = np.asarray(raw.get("conf", []), dtype=np.float64)
+    raw_dynamics: dict[int, list[tuple[float, int]]] = {}
+    for raw_onset, raw_pitch, raw_confidence in zip(
+        raw_onsets, raw_pitches, raw_confidences
+    ):
+        if not np.isfinite(raw_onset) or not np.isfinite(raw_confidence):
+            continue
+        raw_velocity = int(np.clip(round(20 + 107 * raw_confidence), 1, 127))
+        raw_dynamics.setdefault(int(raw_pitch), []).append(
+            (float(raw_onset), raw_velocity)
+        )
+    all_dynamics = [
+        (onset_value, velocity)
+        for events in raw_dynamics.values()
+        for onset_value, velocity in events
+    ]
+
     melody: list[dict] = []
     bass: list[dict] = []
-    for onset, offset, pitch_value, score_value in zip(
+    inserted_flags = np.asarray(
+        repaired.get("inserted", np.zeros(len(repaired["pitch"]), dtype=bool)),
+        dtype=bool,
+    )
+    for onset, offset, pitch_value, score_value, inserted in zip(
         repaired["onset"],
         repaired["offset"],
         repaired["pitch"],
         repaired["score"],
+        inserted_flags,
     ):
         confidence = float(score_value)
         if not np.isfinite(confidence) or not np.isfinite(onset) or not np.isfinite(offset):
@@ -154,13 +182,25 @@ def transcribe_stem(
         if start >= duration or end - start < 0.045:
             continue
 
+        matching = raw_dynamics.get(pitch, [])
+        candidates = matching if matching else all_dynamics
+        if candidates:
+            nearest_onset, velocity = min(
+                candidates, key=lambda item: abs(item[0] - start)
+            )
+            if abs(nearest_onset - start) > 0.55:
+                velocity = 78
+        else:
+            velocity = 78
+
         event = {
             "midi": pitch,
             "note": midi_name(pitch),
             "start": round(start, 3),
             "duration": round(end - start, 3),
-            "velocity": int(np.clip(round(28 + confidence * 95), 45, 120)),
+            "velocity": int(np.clip(velocity, 1, 127)),
             "confidence": round(confidence, 3),
+            "inserted": bool(inserted),
         }
 
         if role == "bass" or (role == "other" and pitch < 55):
