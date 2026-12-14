@@ -39,8 +39,8 @@ def load_transcription_models(
 
         # Keep the model weights inside the project-local cache so they can be
         # reused after restarting the app, without placing user audio there.
-        os.environ["HF_HOME"] = str(cache_path)
-        os.environ["HF_HUB_CACHE"] = str(cache_path / "hub")
+        os.environ.setdefault("HF_HOME", str(cache_path))
+        os.environ.setdefault("HF_HUB_CACHE", str(cache_path / "hub"))
         os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
         if progress:
