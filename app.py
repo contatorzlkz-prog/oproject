@@ -115,17 +115,17 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
             mono_stems[name] = _decode_audio(ffmpeg, stems[name], mono_dir / (name + ".wav"), channels=1, sample_rate=11025)
             update_job(job_id, stage="analysis", percent=34 + (index + 1) * 2, message="Preparando faixa separada: " + name + ".")
 
-        def analyse_profile(name: str, label: str, base: int) -> dict:
+        def analyse_profile(stem_name: str, profile: str, label: str, base: int) -> dict:
             segments = {"spectrogram": (0, 5), "hpss": (5, 30), "salience": (30, 52), "tracking": (52, 100)}
             def report(stage: str, value: int) -> None:
                 start, span = segments.get(stage, (0, 100))
                 local = start + int(value * span / 100)
                 update_job(job_id, stage="analysis", percent=min(base + 14, base + int(local * 0.14)), message="Identificando notas na faixa " + label + ".")
-            return analyze_audio(mono_stems[name], progress=report, profile=name)
+            return analyze_audio(mono_stems[stem_name], progress=report, profile=profile)
 
-        vocal_result = analyse_profile("vocal", "vocal", 42)
-        other_result = analyse_profile("other", "instrumental", 56)
-        bass_result = analyse_profile("bass", "baixo", 70)
+        vocal_result = analyse_profile("vocals", "vocal", "vocal", 42)
+        other_result = analyse_profile("other", "other", "instrumental", 56)
+        bass_result = analyse_profile("bass", "bass", "baixo", 70)
         update_job(job_id, stage="analysis", percent=85, message="Identificando ataques da bateria sem convertê-los em notas.")
         drum_onsets = detect_percussion_onsets(mono_stems["drums"])
 
