@@ -2,9 +2,9 @@
 
 Aplicativo local que transforma músicas MP3/WAV em uma interpretação de Grand Piano e exporta MP3, MIDI e MP4 sincronizado.
 
-## V0.5.2
+## V0.5.3
 
-A V0.5 mudou a ordem do processamento: a mixagem é separada primeiro e as notas são identificadas depois, em cada faixa. A V0.5.2 corrige o conflito de dependências que impedia a instalação no Windows.
+A V0.5 mudou a ordem do processamento: a mixagem é separada primeiro e as notas são identificadas depois, em cada faixa. A V0.5.3 troca o wrapper genérico pelo uso direto do Demucs e melhora a compatibilidade com CPUs antigas.
 
 - Separa voz, bateria, baixo e acompanhamento.
 - Usa a faixa vocal como fonte de melodia; a voz original não entra no piano final.
@@ -20,34 +20,34 @@ A V0.5 mudou a ordem do processamento: a mixagem é separada primeiro e as notas
 - Mantém as saídas MP3, MIDI e MP4 vertical 9:16 ou horizontal 16:9.
 - Confere MIDI, presença de áudio audível, duração, codecs, sincronização, 48 kHz estéreo, resolução e 30 fps antes de liberar os downloads. Arquivos reprovados não são marcados como concluídos.
 
-### Correções da V0.5.2
+### Correções da V0.5.3
 
-- Inclui `audioread` 3.1.x explicitamente. O Audio Separator 0.49.1 importa esse módulo, mas a sua metadata não o instala automaticamente; no Python 3.12, a importação falhava mesmo depois de `pip check` passar.
-- O inicializador importa `audioread` e o pacote do separador no teste inicial para detectar essa falha antes de abrir o app.
+- Remove `audio-separator[cpu]` e usa diretamente a API do Demucs. O Piano Studio só precisava da separação Demucs em quatro faixas, não das outras arquiteturas que o pacote genérico instala.
+- Evita baixar a cadeia de ferramentas ONNX que não é usada por este pipeline.
+- Mantém o modelo `htdemucs_ft` e usa uma passagem de deslocamento com sobreposição padrão de 25%, evitando multiplicar o tempo de CPU com seis passagens.
+- Detecta CPUs sem recursos vetoriais modernos e desativa oneDNN para usar os kernels nativos do PyTorch. Se outro CPU ainda apresentar erro de criação de primitive, o separador tenta novamente uma vez sem oneDNN.
+- Faz o download dos pesos do Demucs e do Dettato no CMD, antes de abrir a interface. Um teste sintético curto verifica que as quatro faixas podem ser geradas.
+- Salva o traceback completo de cada conversão em `data/jobs/<id>/pipeline-error.log`; em caso de falha, a interface oferece um link para esse diagnóstico.
+- O inicializador verifica dependências, imports e testes antes de iniciar o aplicativo.
 
-- Atualiza NumPy para 2.2.6, exigido pelo Audio Separator 0.49.1, e SciPy para uma faixa compatível (1.13 ou superior e anterior à 2.0).
-- O inicializador verifica as dependências com `pip check`, importa os módulos necessários e roda os testes internos antes de abrir o aplicativo.
-- Os testes automatizados rodam em Windows e Linux com Python 3.12 e NumPy 2.
-- Um job separado valida a resolução do conjunto completo de dependências no Windows sem instalar os pacotes pesados.
-
-Ao atualizar uma instalação V0.5.0, extraia os arquivos novos sobre a pasta do projeto e execute o BAT atualizado. O ambiente `.venv` existente é reaproveitado; o pip ajusta as versões conforme o novo `requirements.txt`.
-
+Ao atualizar uma instalação anterior, extraia os arquivos novos sobre a pasta do projeto e execute o BAT atualizado. O ambiente `.venv` existente é reaproveitado; o instalador remove o Audio Separator e algumas dependências ONNX antigas, instala Demucs diretamente e prepara os modelos pelo CMD.
+ 
 ### Modelos e processamento local
 
-A separação usa `audio-separator[cpu]` com o modelo Demucs `htdemucs_ft.yaml`, que gera quatro faixas.
+A separação usa a API do pacote `demucs` diretamente com o modelo `htdemucs_ft`, que gera quatro faixas independentes.
 
 A detecção usa o transcritor neural Dettato 2.0.1, incluindo os dois estágios necessários para detectar e corrigir eventos de notas. O agrupador que tenta adivinhar o instrumento de origem não é usado: o objetivo é reunir todas as notas musicais em um único piano, não rotular guitarra, teclado ou outros instrumentos.
 
-O processamento roda localmente por CPU e não exige API paga. Na primeira execução, os pesos dos modelos são baixados e guardados em `.tools/huggingface`; depois são reutilizados. A primeira instalação também instala PyTorch e as dependências de áudio, então pode demorar e ocupar bastante espaço. As conversões podem ser lentas em processadores antigos.
+O processamento roda localmente por CPU e não exige API paga. Na primeira execução, o inicializador baixa os pesos do Demucs para `.tools/demucs` e os modelos de Dettato para `.tools/huggingface`. Depois, esses arquivos são reutilizados. PyTorch e os pesos neurais continuam sendo os componentes grandes e necessários; o wrapper de separação e a cadeia ONNX de modelos não utilizados foram removidos.
 
 ### Instalação no Windows
 
 1. Extraia o ZIP do repositório.
 2. Execute `INICIAR-PIANO-STUDIO.bat`.
-3. O inicializador prepara Python 3.12, dependências, separação, detecção, FFmpeg, FluidSynth e o SoundFont.
+3. O inicializador prepara Python 3.12, dependências, FFmpeg, FluidSynth, SoundFont e os modelos de separação/detecção. O primeiro teste de quatro faixas roda no CMD antes de abrir a interface.
 4. Abra `http://127.0.0.1:8765`.
 
-Os arquivos enviados e as quatro faixas separadas ficam em `data/jobs`. Os modelos e dependências ficam em `.tools`. Nenhuma música enviada pelo usuário é incorporada ao repositório.
+Os arquivos enviados e as quatro faixas separadas ficam em `data/jobs`. Os modelos e dependências ficam em `.tools`. Nenhuma música enviada pelo usuário é incorporada ao repositório. O áudio de teste do inicializador é sintético, temporário e removido ao final.
 
 ### Testes
 
@@ -57,7 +57,7 @@ Execute no terminal do projeto:
 .venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Os testes offline cobrem perfis de detecção, fusão de notas entre faixas, correção de tempo, retorno das quatro faixas, estrutura MIDI e verificações de exportação. O GitHub Actions executa essa suíte em cada push. Esses testes sintéticos não substituem a avaliação auditiva com músicas reais.
+Os testes offline cobrem perfis de detecção, fusão de notas entre faixas, correção de tempo, integração Demucs simulada, fallback de CPU antiga, estrutura MIDI e verificações de exportação. O GitHub Actions executa essa suíte em cada push. Esses testes sintéticos não substituem a avaliação auditiva com músicas reais.
 
 ### Limitações
 
@@ -68,4 +68,4 @@ Separação de fontes e reconhecimento de notas são estimativas. Vazamento entr
 - **V0.6:** reorganização da interface em etapas, animações discretas e escolha de saída MP3/MP4/MIDI/WAV.
 - **V0.7:** auditoria completa dos sistemas, testes com diferentes estilos e priorização das correções restantes.
 
-Versão atual: `0.5.2`.
+Versão atual: `0.5.3`.
