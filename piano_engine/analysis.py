@@ -300,10 +300,10 @@ def analyze_audio(
         "full": {
             # Cover the lower accompaniment register instead of leaving a
             # C3-B3 gap, while retaining separate bass and upper-voice limits.
-            "melody": (55, 88, 4, 0.40),
-            "bass": (28, 54, 2, 0.40),
-            "melody_duration": 0.085,
-            "bass_duration": 0.10,
+            "melody": (55, 88, 5, 0.34),
+            "bass": (28, 54, 2, 0.36),
+            "melody_duration": 0.075,
+            "bass_duration": 0.09,
         },
         "vocal": {
             "melody": (50, 90, 3, 0.45),
@@ -423,8 +423,8 @@ def analyze_audio(
         melody_strengths,
         hop_seconds,
         minimum_duration=settings["melody_duration"],
-        onset_correction=0.075,
-        release_correction=0.045,
+        onset_correction=0.035,
+        release_correction=0.025,
         velocity_base=77 if profile == "vocal" else 73,
     ) if melody_config is not None else []
     bass = _frames_to_events(
@@ -432,8 +432,8 @@ def analyze_audio(
         bass_strengths,
         hop_seconds,
         minimum_duration=settings["bass_duration"],
-        onset_correction=0.065,
-        release_correction=0.055,
+        onset_correction=0.035,
+        release_correction=0.025,
         velocity_base=70,
     ) if bass_config is not None else []
 

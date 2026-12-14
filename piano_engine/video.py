@@ -4,6 +4,7 @@ import math
 import os
 import subprocess
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
@@ -30,6 +31,7 @@ KEY_WHITE = (225, 233, 239)
 KEY_BLACK = (18, 27, 38)
 
 
+@lru_cache(maxsize=32)
 def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     candidates = []
     if os.name == "nt":
@@ -198,8 +200,7 @@ def _render_frame(
     roll: tuple[int, int, int, int],
     note_rects: dict[int, tuple[int, int, int, int]],
     white_rects: list[tuple[int, int, int, int, int]],
-    melody: list[dict],
-    bass: list[dict],
+    visible_events: list[tuple[float, float, int, int, bool]],
     current_time: float,
     duration: float,
 ) -> Image.Image:
@@ -211,17 +212,9 @@ def _render_frame(
     horizon = 4.5
 
     active_notes: dict[int, bool] = {}
-    for events, is_bass in ((bass, True), (melody, False)):
+    for start, end, note, velocity, is_bass in visible_events:
         color = BASS if is_bass else MELODY
         edge = BASS_EDGE if is_bass else MELODY_EDGE
-
-        for event in events:
-            start = float(event["start"])
-            end = start + float(event["duration"])
-            if end <= current_time or start > current_time + horizon:
-                continue
-
-            note = int(event["midi"])
             key_rect = note_rects.get(note)
             if key_rect is None:
                 continue
@@ -241,8 +234,8 @@ def _render_frame(
             if bottom <= top:
                 continue
 
-            velocity = max(1, min(127, int(event.get("velocity", 88))))
-            intensity = 0.78 + (velocity / 127.0) * 0.22
+        velocity = max(1, min(127, int(velocity)))
+        intensity = 0.78 + (velocity / 127.0) * 0.22
             fill = tuple(int(channel * intensity) for channel in color)
 
             # Small dark offset gives the notes depth without neon/glow.
@@ -365,12 +358,32 @@ def render_piano_video(
         width, height, "PIANO", label
     )
     total_frames = max(1, int(math.ceil(duration * FPS)))
+    horizon = 4.5
+    # Keep only events that can appear in the next 4.5 seconds. The previous
+    # renderer scanned the entire song for every frame.
+    timed_events = sorted(
+        [
+            (
+                max(0.0, float(event["start"])),
+                min(duration, max(0.0, float(event["start"])) + float(event["duration"])),
+                int(event["midi"]),
+                int(event.get("velocity", 88)),
+                is_bass,
+            )
+            for group, is_bass in ((bass, True), (melody, False))
+            for event in group
+            if float(event["duration"]) > 0
+            and float(event["start"]) < duration
+            and float(event["start"]) + float(event["duration"]) > 0
+        ],
+        key=lambda item: item[0],
+    )
     command = [
         str(ffmpeg_path), "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}",
         "-r", str(FPS), "-i", "pipe:0", "-i", str(audio_path),
         "-map", "0:v:0", "-map", "1:a:0", "-t", f"{duration:.3f}",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "19",
+        "-c:v", "libx264", "-preset", "fast", "-crf", "18",
         "-pix_fmt", "yuv420p", "-r", str(FPS),
         "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
         str(output_file),
@@ -384,13 +397,24 @@ def render_piano_video(
         try:
             if process.stdin is None:
                 raise RuntimeError("Não foi possível iniciar a codificação do vídeo.")
+            next_event = 0
+            visible_events: list[tuple[float, float, int, int, bool]] = []
             for frame_index in range(total_frames):
                 current_time = frame_index / FPS
+                while (
+                    next_event < len(timed_events)
+                    and timed_events[next_event][0] <= current_time + horizon
+                ):
+                    visible_events.append(timed_events[next_event])
+                    next_event += 1
+                visible_events = [
+                    event for event in visible_events if event[1] > current_time
+                ]
                 frame = _render_frame(
                     base, roll, note_rects, white_rects,
-                    melody, bass, current_time, duration,
+                    visible_events, current_time, duration,
                 )
-                process.stdin.write(np.asarray(frame, dtype=np.uint8).tobytes())
+                process.stdin.write(frame.tobytes())
                 if progress and (frame_index % FPS == 0 or frame_index + 1 == total_frames):
                     progress("video", int((frame_index + 1) * 100 / total_frames))
             process.stdin.close()
