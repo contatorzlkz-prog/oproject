@@ -52,19 +52,29 @@ A estimativa inicial é deliberadamente tratada como rascunho: em uma mixagem co
 - FFmpeg: decodificação dos MP3 para PCM.
 - MIDI: representação editável das notas estimadas.
 
-## Requisitos
+## Instalação no Windows
 
-- Python 3.10 ou superior.
-- FFmpeg instalado e disponível no PATH.
-- Windows 10/11, Linux ou macOS.
+Use o inicializador incluído no repositório:
 
-Instalação:
+1. Baixe ou clone o projeto.
+2. Dê dois cliques em `INICIAR-PIANO-STUDIO.bat`.
+3. O script verifica Python 3.10+, cria `.venv`, instala as dependências de `requirements.txt` e verifica o FFmpeg.
+4. Se o FFmpeg estiver ausente e o `winget` estiver disponível, o script tenta instalá-lo automaticamente pelo pacote `Gyan.FFmpeg`.
+5. O servidor local inicia e o navegador abre em `http://127.0.0.1:8765`.
+
+Se o FFmpeg não puder ser instalado automaticamente, o script informa o requisito pendente. O FFmpeg também pode ser instalado separadamente e precisa estar disponível no PATH.
+
+## Instalação manual
+
+Requisitos: Python 3.10 ou superior e FFmpeg disponível no PATH.
 
 1. Crie um ambiente virtual Python.
 2. Instale as dependências com `pip install -r requirements.txt`.
 3. Confirme que `ffmpeg -version` funciona no terminal.
 4. Execute `python app.py`.
 5. Abra `http://127.0.0.1:8765` no navegador.
+
+Versão do projeto: `0.1.0`.
 
 ## Organização
 
