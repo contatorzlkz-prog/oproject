@@ -62,17 +62,19 @@ Use o inicializador incluído no repositório:
 4. Se o FFmpeg estiver ausente e o `winget` estiver disponível, o script tenta instalá-lo automaticamente pelo pacote `Gyan.FFmpeg`.
 5. O servidor local inicia e o navegador abre em `http://127.0.0.1:8765`.
 
-Se o FFmpeg não puder ser instalado automaticamente, o script informa o requisito pendente. O FFmpeg também pode ser instalado separadamente e precisa estar disponível no PATH.
+Se Python 3.12 ou FFmpeg não puderem ser instalados automaticamente, o script informa o requisito pendente. O FFmpeg também pode ser instalado separadamente e precisa estar disponível no PATH.
 
 ## Instalação manual
 
-Requisitos: Python 3.10 ou superior e FFmpeg disponível no PATH.
+Requisitos: Python 3.12 e FFmpeg disponível no PATH.
 
 1. Crie um ambiente virtual Python.
 2. Instale as dependências com `pip install -r requirements.txt`.
 3. Confirme que `ffmpeg -version` funciona no terminal.
 4. Execute `python app.py`.
 5. Abra `http://127.0.0.1:8765` no navegador.
+
+Dependências da V0.1: Python 3.12 e NumPy 1.26.4 (fixados para uma combinação compatível).
 
 Versão do projeto: `0.1.0`.
 
