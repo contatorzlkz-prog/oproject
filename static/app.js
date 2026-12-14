@@ -12,6 +12,8 @@ const progressMessage = document.getElementById("progressMessage");
 const progressTitle = document.getElementById("progressTitle");
 const resultBox = document.getElementById("resultBox");
 const resultStats = document.getElementById("resultStats");
+const resultTitle = document.getElementById("resultTitle");
+const generateVideoButton = document.getElementById("generateVideoButton");
 const downloadMidi = document.getElementById("downloadMidi");
 const downloadAudio = document.getElementById("downloadAudio");
 const downloadVideo = document.getElementById("downloadVideo");
@@ -25,6 +27,7 @@ const steps = Array.from(document.querySelectorAll(".step"));
 let selectedFile = null;
 let selectedFormat = "9:16";
 let activeJob = null;
+let currentJobId = null;
 let pollTimer = null;
 let lastRenderedProgress = "";
 
@@ -77,6 +80,7 @@ function chooseFile(file) {
     return;
   }
   selectedFile = file;
+  currentJobId = null;
   fileName.textContent = file.name;
   fileType.textContent = extension.toUpperCase();
   fileMeta.textContent = formatBytes(file.size) + " · pronto para analisar";
@@ -111,6 +115,10 @@ function resetProgress() {
   videoPlayer.load();
   videoPlayer.classList.add("hidden");
   visualizerPlaceholder.classList.remove("hidden");
+  generateVideoButton.classList.add("hidden");
+  generateVideoButton.disabled = false;
+  generateVideoButton.textContent = "Gerar vídeo · MP4 →";
+  currentJobId = null;
   progressPercent.textContent = "0%";
   progressBar.style.width = "0%";
   progressTitle.textContent = "Etapas da conversão";
@@ -142,8 +150,11 @@ function setResultLinks(job) {
   if (job.download_url) downloadMidi.href = job.download_url;
   if (job.audio_url) {
     downloadAudio.href = job.audio_url;
-    audioPlayer.src = job.audio_url;
-    audioPlayer.load();
+    if (audioPlayer.dataset.sourceUrl !== job.audio_url) {
+      audioPlayer.dataset.sourceUrl = job.audio_url;
+      audioPlayer.src = job.audio_url;
+      audioPlayer.load();
+    }
   }
   downloadVideo.classList.toggle("hidden", !job.video_url);
   if (job.video_url) {
@@ -167,22 +178,23 @@ function applyProgress(job) {
     progressTitle.textContent = job.status === "completed" ? "Conversão concluída" : "Análise em andamento";
   }
 
-  const visibleStage = job.status === "error" ? (job.failed_stage || "analysis") : job.stage;
+  const visibleStage = job.status === "preview_ready" ? "synth"
+    : (job.status === "video_error" ? "video" : (job.status === "error" ? (job.failed_stage || "analysis") : job.stage));
   const activeIndex = stageOrder.indexOf(visibleStage);
   const failedIndex = activeIndex;
   steps.forEach((step) => {
     const index = stageOrder.indexOf(step.dataset.step);
     step.classList.remove("active", "done", "error");
-    if (job.status === "error" && index === Math.max(0, failedIndex)) {
+    if (["error", "video_error"].includes(job.status) && index === Math.max(0, failedIndex)) {
       step.classList.add("error");
     } else if (activeIndex >= 0 && index < activeIndex) {
       step.classList.add("done");
     } else if (activeIndex >= 0 && index === activeIndex) {
-      step.classList.add(job.status === "completed" ? "done" : "active");
+      step.classList.add(["completed", "preview_ready"].includes(job.status) ? "done" : "active");
     }
   });
 
-  if (job.result) {
+  if (job.result && job.audio_url && job.download_url) {
     const result = job.result;
     resultStats.textContent =
       result.duration + " s · " + result.melody_notes + " notas de melodia/harmonia · " +
@@ -190,7 +202,39 @@ function applyProgress(job) {
       "Média de notas simultâneas: " + result.average_simultaneous_notes + "\n" +
       (result.analysis_engine || "Engine DSP própria") + " · sem modelos externos";
     setResultLinks(job);
-    if (job.status === "completed") resultBox.classList.remove("hidden");
+    resultBox.classList.remove("hidden");
+    resultTitle.textContent = job.status === "completed" ? "MP4 pronto" : "Prévia MP3 pronta";
+  }
+
+  generateVideoButton.classList.toggle(
+    "hidden",
+    !["preview_ready", "video_error"].includes(job.status)
+  );
+
+  if (job.status === "preview_ready") {
+    progressTitle.textContent = "Prévia de áudio pronta";
+    progressMessage.textContent = "Ouça o MP3. Quando estiver satisfeito, gere o MP4.";
+    progressPercent.textContent = "100%";
+    progressBar.style.width = "100%";
+    generateVideoButton.disabled = false;
+    generateVideoButton.textContent = "Gerar vídeo · MP4 →";
+    analyzeButton.disabled = false;
+    analyzeButton.querySelector("span:first-child").textContent = "Nova conversão";
+  } else if (job.status === "video_processing") {
+    progressTitle.textContent = "Gerando MP4";
+    generateVideoButton.disabled = true;
+    generateVideoButton.textContent = "Gerando MP4...";
+    analyzeButton.disabled = true;
+  } else if (job.status === "video_error") {
+    showError(
+      job.message || "Não foi possível concluir o MP4.",
+      job.error_log_url || null
+    );
+    resultTitle.textContent = "Prévia disponível · MP4 não concluído";
+    generateVideoButton.disabled = false;
+    generateVideoButton.textContent = "Tentar gerar MP4 novamente →";
+    analyzeButton.disabled = false;
+    analyzeButton.querySelector("span:first-child").textContent = "Nova conversão";
   }
 
   if (job.status === "error") {
@@ -208,8 +252,10 @@ function applyProgress(job) {
     analyzeButton.querySelector("span:first-child").textContent = "Tentar novamente";
   } else if (job.status === "completed") {
     progressTitle.textContent = "Piano e MP4 prontos";
+    resultTitle.textContent = "MP4 pronto";
+    generateVideoButton.classList.add("hidden");
     analyzeButton.disabled = false;
-    analyzeButton.querySelector("span:first-child").textContent = "Converter outra música";
+    analyzeButton.querySelector("span:first-child").textContent = "Nova conversão";
   }
 }
 
@@ -219,7 +265,7 @@ async function pollJob(jobId) {
     const job = await response.json();
     if (!response.ok) throw new Error(job.detail || "Falha ao consultar o progresso.");
     applyProgress(job);
-    if (job.status === "completed" || job.status === "error") {
+    if (["preview_ready", "completed", "error", "video_error"].includes(job.status)) {
       clearTimeout(pollTimer);
       pollTimer = null;
       activeJob = null;
@@ -253,6 +299,7 @@ analyzeButton.addEventListener("click", async () => {
     const job = await response.json();
     if (!response.ok) throw new Error(job.detail || "Não foi possível iniciar a análise.");
     activeJob = job.id;
+    currentJobId = job.id;
     applyProgress(job);
     analyzeButton.querySelector("span:first-child").textContent = "Processando...";
     pollJob(job.id);
@@ -261,6 +308,24 @@ analyzeButton.addEventListener("click", async () => {
     progressTitle.textContent = "Não foi possível iniciar";
     analyzeButton.disabled = false;
     analyzeButton.querySelector("span:first-child").textContent = "Tentar novamente";
+  }
+});
+
+generateVideoButton.addEventListener("click", async () => {
+  if (!currentJobId || activeJob) return;
+  generateVideoButton.disabled = true;
+  generateVideoButton.textContent = "Iniciando MP4...";
+  try {
+    const response = await fetch("/api/jobs/" + currentJobId + "/video", { method: "POST" });
+    const job = await response.json();
+    if (!response.ok) throw new Error(job.detail || "Não foi possível iniciar o MP4.");
+    activeJob = currentJobId;
+    applyProgress(job);
+    pollJob(currentJobId);
+  } catch (error) {
+    showError(error.message);
+    generateVideoButton.disabled = false;
+    generateVideoButton.textContent = "Tentar gerar MP4 novamente →";
   }
 });
 

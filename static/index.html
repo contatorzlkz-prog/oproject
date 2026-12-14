@@ -19,7 +19,7 @@
       <button class="nav-item active" type="button"><span class="nav-symbol">＋</span><span>Nova conversão</span></button>
       <div class="sidebar-bottom">
         <div class="local-indicator"><span></span> Processamento local</div>
-        <div class="sidebar-version">PIANO STUDIO <span>V0.5.5</span></div>
+        <div class="sidebar-version">PIANO STUDIO <span>V0.5.6</span></div>
       </div>
     </aside>
 
@@ -110,8 +110,9 @@
                 <div class="step" data-step="video"><span class="step-icon">5</span><span><strong>Gerar MP4</strong><small>Barras e teclas sincronizadas</small></span><span class="step-status"></span></div>
               </div>
               <div class="result-box hidden" id="resultBox">
-                <div class="result-title">Conversão pronta</div>
+                <div class="result-title" id="resultTitle">Prévia pronta</div>
                 <div class="result-stats" id="resultStats"></div>
+                <button class="download-button video-generate hidden" id="generateVideoButton" type="button">Gerar vídeo · MP4 <span>→</span></button>
                 <a class="download-button video-download hidden" id="downloadVideo" href="#">Baixar vídeo · MP4 <span>↓</span></a>
                 <audio class="audio-player" id="audioPlayer" controls preload="none"></audio>
                 <a class="download-button audio-download" id="downloadAudio" href="#">Baixar áudio · MP3 <span>↓</span></a>
@@ -122,7 +123,7 @@
           </section>
         </div>
 
-        <footer class="page-footer"><span>Piano Studio · Processamento local</span><span>V0.5.5</span></footer>
+        <footer class="page-footer"><span>Piano Studio · Processamento local</span><span>V0.5.6</span></footer>
       </div>
     </main>
   </div>

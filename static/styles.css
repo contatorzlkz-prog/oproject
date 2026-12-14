@@ -131,6 +131,9 @@ h1 { font-size: clamp(25px, 2.5vw, 34px); letter-spacing: -1.3px; font-weight: 6
 .result-stats { font-size: 9px; line-height: 1.7; color: #99a6b4; margin: 6px 0 10px; white-space: pre-line; }
 .download-button { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 5px; text-decoration: none; font-size: 10px; font-weight: 700; margin-bottom: 7px; }
 .video-download { background: #253c2c; color: #c4e7ac; }
+.video-generate { width: 100%; border: 0; background: #294b62; color: #d5eaf7; cursor: pointer; }
+.video-generate:hover:not(:disabled) { background: #345d76; }
+.video-generate:disabled { opacity: .5; cursor: not-allowed; }
 .audio-download { background: #26313d; color: #c2d3e2; }
 .midi-download { background: #222c37; color: #aab9c9; }
 
