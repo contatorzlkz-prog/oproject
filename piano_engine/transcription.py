@@ -9,6 +9,7 @@ from typing import Callable
 import numpy as np
 
 from piano_engine.analysis import midi_name
+from piano_engine.separation import configure_torch_cpu
 
 ProgressCallback = Callable[[str, int], None]
 
@@ -47,6 +48,9 @@ def load_transcription_models(
             progress("model", 8)
 
         try:
+            import torch
+
+            configure_torch_cpu(torch)
             from dettato.evidence import EvidenceRepairer
             from dettato.grouper import retune
             from dettato.transcriber import Transcriber
@@ -117,9 +121,27 @@ def transcribe_stem(
             batch=2,
         )
     except Exception as exc:
-        raise RuntimeError(
-            f"A detecção neural falhou na faixa '{role}': {str(exc)[-900:]}"
-        ) from exc
+        detail = str(exc).casefold()
+        if "primitive" in detail or "mkldnn" in detail or "onednn" in detail:
+            try:
+                import torch
+
+                torch.backends.mkldnn.enabled = False
+                repaired, raw, stats = models.repairer(
+                    models.transcriber,
+                    tuned_audio,
+                    batch=2,
+                )
+            except Exception as retry_exc:
+                raise RuntimeError(
+                    f"A detecção neural falhou na faixa '{role}', inclusive "
+                    "após desativar o backend oneDNN. "
+                    f"Detalhe: {str(retry_exc)[-900:]}"
+                ) from retry_exc
+        else:
+            raise RuntimeError(
+                f"A detecção neural falhou na faixa '{role}': {str(exc)[-900:]}"
+            ) from exc
 
     # The tuning normalisation changes pitch and sample timing. Map event times
     # back onto the original song timeline before combining stems.
