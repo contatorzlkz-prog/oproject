@@ -61,6 +61,15 @@ def _probe(path: Path, ffprobe_path: str | Path) -> dict:
         raise RuntimeError("O FFprobe retornou dados inválidos.") from exc
 
 
+def _frame_rate_value(value: object) -> float:
+    try:
+        numerator, denominator = str(value).split("/", 1)
+        denominator_value = float(denominator)
+        return float(numerator) / denominator_value if denominator_value else 0.0
+    except (TypeError, ValueError, ZeroDivisionError):
+        return 0.0
+
+
 def _check_duration(label: str, actual: float, expected: float) -> None:
     tolerance = max(2.0, expected * 0.03)
     if actual <= 0 or abs(actual - expected) > tolerance:
@@ -111,6 +120,12 @@ def validate_export_bundle(
     ]
     if not audio_streams or audio_streams[0].get("codec_name") != "mp3":
         raise RuntimeError("O arquivo de áudio não contém uma faixa MP3 válida.")
+    audio_sample_rate = int(audio_streams[0].get("sample_rate") or 0)
+    audio_channels = int(audio_streams[0].get("channels") or 0)
+    if audio_sample_rate != 48000 or audio_channels != 2:
+        raise RuntimeError(
+            "O MP3 não está no padrão esperado de 48 kHz e estéreo."
+        )
     audio_duration = float(audio_probe.get("format", {}).get("duration") or 0.0)
     _check_duration("MP3", audio_duration, expected_duration)
     peak_db = _check_audio_level(audio_file, ffmpeg_path)
@@ -128,6 +143,12 @@ def validate_export_bundle(
         raise RuntimeError("O MP4 não contém uma faixa de vídeo H.264 válida.")
     if not video_audio_streams or video_audio_streams[0].get("codec_name") != "aac":
         raise RuntimeError("O MP4 está sem áudio AAC sincronizado.")
+    video_audio_rate = int(video_audio_streams[0].get("sample_rate") or 0)
+    video_audio_channels = int(video_audio_streams[0].get("channels") or 0)
+    if video_audio_rate != 48000 or video_audio_channels != 2:
+        raise RuntimeError(
+            "O áudio dentro do MP4 não está no padrão de 48 kHz e estéreo."
+        )
     video_duration = float(video_probe.get("format", {}).get("duration") or 0.0)
     _check_duration("MP4", video_duration, expected_duration)
 
@@ -149,10 +170,23 @@ def validate_export_bundle(
     if width <= 0 or height <= 0:
         raise RuntimeError("O MP4 não informou dimensões de vídeo válidas.")
     ratio = width / height
-    if output_format == "9:16" and abs(ratio - (9 / 16)) > 0.01:
-        raise RuntimeError("O MP4 não respeita a proporção vertical 9:16.")
-    if output_format == "16:9" and abs(ratio - (16 / 9)) > 0.01:
-        raise RuntimeError("O MP4 não respeita a proporção horizontal 16:9.")
+    if output_format == "9:16":
+        if (width, height) != (720, 1280) or abs(ratio - (9 / 16)) > 0.01:
+            raise RuntimeError("O MP4 não respeita a resolução vertical esperada de 720 × 1280.")
+    elif output_format == "16:9":
+        if (width, height) != (1280, 720) or abs(ratio - (16 / 9)) > 0.01:
+            raise RuntimeError("O MP4 não respeita a resolução horizontal esperada de 1280 × 720.")
+    else:
+        raise RuntimeError("O formato de vídeo informado para a conferência é inválido.")
+
+    frame_rate = _frame_rate_value(
+        video_streams[0].get("avg_frame_rate")
+        or video_streams[0].get("r_frame_rate")
+    )
+    if abs(frame_rate - 30.0) > 0.1:
+        raise RuntimeError(
+            f"O MP4 está com taxa de quadros inesperada ({frame_rate:g} fps; esperado 30 fps)."
+        )
 
     return {
         "midi_notes": midi_report["notes"],
@@ -163,5 +197,10 @@ def validate_export_bundle(
         "video_height": height,
         "video_ratio": round(ratio, 4),
         "audio_peak_db": round(peak_db, 2),
+        "audio_sample_rate": audio_sample_rate,
+        "audio_channels": audio_channels,
+        "video_audio_sample_rate": video_audio_rate,
+        "video_audio_channels": video_audio_channels,
+        "video_frame_rate": round(frame_rate, 3),
         "audio_video_start_offset": round(sync_offset, 3),
     }
