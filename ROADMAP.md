@@ -56,6 +56,7 @@
 - [x] Salvar o traceback por conversão e oferecer link de diagnóstico na interface.
 - [x] Baixar modelos pelo CMD e testar as quatro faixas com áudio sintético antes de abrir o site.
 - [x] Encaminhar o progresso dos blocos do Demucs para a barra do site.
+- [x] Corrigir o caminho de importação do script de preparação e testar execução fora da pasta raiz.
 - [ ] Confirmar a primeira separação de uma música real no computador do usuário.
 
 ## V0.6 — Interface e fluxo
