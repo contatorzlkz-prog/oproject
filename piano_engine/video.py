@@ -213,56 +213,61 @@ def _render_frame(
 
     active_notes: dict[int, bool] = {}
     for start, end, note, velocity, is_bass in visible_events:
+        if end <= current_time or start > current_time + horizon:
+            continue
         color = BASS if is_bass else MELODY
         edge = BASS_EDGE if is_bass else MELODY_EDGE
-            key_rect = note_rects.get(note)
-            if key_rect is None:
-                continue
+        key_rect = note_rects.get(note)
+        if key_rect is None:
+            continue
 
-            key_width = max(1, key_rect[2] - key_rect[0])
-            center_x = (key_rect[0] + key_rect[2]) / 2
-            bar_width = max(3, int(key_width * (0.78 if note % 12 in (1, 3, 6, 8, 10) else 0.72)))
-            x = int(round(center_x - bar_width / 2))
-            right = x + bar_width
+        key_width = max(1, key_rect[2] - key_rect[0])
+        center_x = (key_rect[0] + key_rect[2]) / 2
+        bar_width = max(
+            3,
+            int(key_width * (0.78 if note % 12 in (1, 3, 6, 8, 10) else 0.72)),
+        )
+        x = int(round(center_x - bar_width / 2))
+        right = x + bar_width
 
-            seconds_until_note = max(0.0, start - current_time)
-            bottom = roll_bottom - int(seconds_until_note / horizon * roll_height)
-            visible_duration = min(horizon, max(0.06, end - max(start, current_time)))
-            bar_height = max(5, int(visible_duration / horizon * roll_height))
-            top = max(roll_top + 1, bottom - bar_height)
-            bottom = min(roll_bottom - 2, max(roll_top + 4, bottom))
-            if bottom <= top:
-                continue
+        seconds_until_note = max(0.0, start - current_time)
+        bottom = roll_bottom - int(seconds_until_note / horizon * roll_height)
+        visible_duration = min(horizon, max(0.06, end - max(start, current_time)))
+        bar_height = max(5, int(visible_duration / horizon * roll_height))
+        top = max(roll_top + 1, bottom - bar_height)
+        bottom = min(roll_bottom - 2, max(roll_top + 4, bottom))
+        if bottom <= top:
+            continue
 
         velocity = max(1, min(127, int(velocity)))
         intensity = 0.78 + (velocity / 127.0) * 0.22
-            fill = tuple(int(channel * intensity) for channel in color)
+        fill = tuple(int(channel * intensity) for channel in color)
 
-            # Small dark offset gives the notes depth without neon/glow.
-            draw.rounded_rectangle(
-                (x + 1, top + 2, right + 1, bottom + 2),
-                radius=max(2, width // 500),
-                fill=(4, 9, 15),
-            )
-            draw.rounded_rectangle(
-                (x, top, right, bottom),
-                radius=max(2, width // 500),
-                fill=fill,
-                outline=edge,
+        # Small dark offset gives the notes depth without neon/glow.
+        draw.rounded_rectangle(
+            (x + 1, top + 2, right + 1, bottom + 2),
+            radius=max(2, width // 500),
+            fill=(4, 9, 15),
+        )
+        draw.rounded_rectangle(
+            (x, top, right, bottom),
+            radius=max(2, width // 500),
+            fill=fill,
+            outline=edge,
+            width=1,
+        )
+        if bottom - top >= 16:
+            draw.line(
+                (x + 2, top + 2, right - 2, top + 2),
+                fill=edge,
                 width=1,
             )
-            if bottom - top >= 16:
-                draw.line(
-                    (x + 2, top + 2, right - 2, top + 2),
-                    fill=edge,
-                    width=1,
-                )
 
-            if start <= current_time < end:
-                if is_bass:
-                    active_notes.setdefault(note, True)
-                else:
-                    active_notes[note] = False
+        if start <= current_time < end:
+            if is_bass:
+                active_notes.setdefault(note, True)
+            else:
+                active_notes[note] = False
 
     # Highlight active white keys, then black keys. Melody wins when the same
     # pitch appears in more than one source.
