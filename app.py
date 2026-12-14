@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import wave
 import threading
+import traceback
 import uuid
 from pathlib import Path
 from typing import Any
@@ -26,7 +27,7 @@ DATA_DIR = ROOT / "data" / "jobs"
 STATIC_DIR = ROOT / "static"
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".mp3", ".wav"}
-VERSION = "0.5.2"
+VERSION = "0.5.3"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 app = FastAPI(title="Piano Studio", version=VERSION)
@@ -104,12 +105,15 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
             elif stage == "separation":
                 overall = 14 + int(percent * 0.19)
                 message = "Separando voz, bateria, baixo e acompanhamento."
+            elif stage == "fallback":
+                overall = 18
+                message = "Ajustando o backend de CPU e repetindo a separação."
             else:
                 overall = 33
                 message = "Conferindo as quatro faixas separadas."
             update_job(job_id, stage="analysis", percent=min(34, overall), message=message)
 
-        stems = separate_sources(decoded_path, stem_dir, ROOT / ".tools" / "audio-separator-models", report_separation)
+        stems = separate_sources(decoded_path, stem_dir, ROOT / ".tools" / "demucs", report_separation)
         mono_dir.mkdir(parents=True, exist_ok=True)
         drums_mono = _decode_audio(
             ffmpeg, stems["drums"], mono_dir / "drums.wav",
@@ -207,7 +211,28 @@ def run_job(job_id: str, source_path: str, output_format: str) -> None:
         }
         update_job(job_id, status="completed", stage="completed", percent=100, message="Piano e vídeo conferidos e prontos para baixar.", result=result, download_url="/api/jobs/" + job_id + "/midi", audio_url="/api/jobs/" + job_id + "/audio", video_url="/api/jobs/" + job_id + "/video")
     except Exception as exc:
-        update_job(job_id, status="error", stage="error", message=str(exc), percent=0)
+        diagnostic_path = job_dir / "pipeline-error.log"
+        full_traceback = traceback.format_exc()
+        try:
+            diagnostic_path.write_text(
+                "Piano Studio " + VERSION + "\n"
+                + "Job: " + job_id + "\n"
+                + "Input: " + Path(source_path).name + "\n\n"
+                + full_traceback,
+                encoding="utf-8",
+            )
+        except OSError:
+            diagnostic_path = None
+        error_message = str(exc).strip() or exc.__class__.__name__
+        changes = {
+            "status": "error",
+            "stage": "error",
+            "message": error_message,
+            "percent": 0,
+        }
+        if diagnostic_path is not None:
+            changes["error_log_url"] = "/api/jobs/" + job_id + "/log"
+        update_job(job_id, **changes)
     finally:
         with JOBS_LOCK:
             if ACTIVE_JOB_ID == job_id:
@@ -299,6 +324,20 @@ def _job_file(job_id: str, filename: str, media_type: str, download_name: str) -
     if job.get("status") != "completed":
         raise HTTPException(status_code=409, detail="O arquivo ainda não passou pela conferência final.")
     return FileResponse(target, media_type=media_type, filename=download_name)
+
+
+@app.get("/api/jobs/{job_id}/log")
+def download_job_log(job_id: str) -> FileResponse:
+    validate_job_id(job_id)
+    job = get_job_snapshot(job_id)
+    target = DATA_DIR / job_id / "pipeline-error.log"
+    if not job or not target.is_file():
+        raise HTTPException(status_code=404, detail="Log de diagnóstico não encontrado.")
+    return FileResponse(
+        target,
+        media_type="text/plain; charset=utf-8",
+        filename="piano-studio-diagnostico-" + job_id + ".txt",
+    )
 
 
 @app.get("/api/jobs/{job_id}/midi")
