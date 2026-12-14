@@ -549,7 +549,9 @@ def analyze_audio(
         for pitch in upper_notes | lower_notes:
             pitch_index = pitch - int(notes[0])
             if 0 <= pitch_index < harmonic_evidence.shape[1]:
-                harmonic_evidence[evidence_frame, pitch_index] = scores[
+                # Chord evidence must come from energy at the note's own
+                # fundamental frequency, not the salience sum of its overtones.
+                harmonic_evidence[evidence_frame, pitch_index] = fundamentals[
                     evidence_frame, pitch_index
                 ]
     harmony = analyze_harmony(
