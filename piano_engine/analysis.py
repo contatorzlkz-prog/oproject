@@ -548,11 +548,19 @@ def analyze_audio(
         short_note_confidence=0.64,
     ) if bass_config is not None else []
 
-    melody, bass, foundation_metrics = apply_harmonic_foundation(
-        melody,
-        bass,
-        harmony,
-    )
+    if profile == "full":
+        melody, bass, foundation_metrics = apply_harmonic_foundation(
+            melody,
+            bass,
+            harmony,
+        )
+    else:
+        foundation_metrics = {
+            "generated_chord_notes": 0,
+            "generated_bass_notes": 0,
+            "filtered_melody_notes": 0,
+            "filtered_bass_notes": 0,
+        }
 
     impacts: list[float] = []
     if len(low_energy) > 2:
@@ -584,7 +592,7 @@ def analyze_audio(
         "bass": bass,
         "low_impacts": impacts,
         "note_count": len(melody) + len(bass),
-        "method": f"native DSP + Harmonic Foundation V2 ({profile})",
+        "method": f"native mixed-audio DSP + Harmonic Foundation V2 ({profile})",
         "harmony": {
             "key": harmony.get("key"),
             "mode": harmony.get("mode"),
