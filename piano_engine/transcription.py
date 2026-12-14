@@ -145,11 +145,17 @@ def transcribe_stem(
         raw_dynamics.setdefault(int(raw_pitch), []).append(
             (float(raw_onset), raw_velocity)
         )
-    all_dynamics = [
-        (onset_value, velocity)
+    all_velocities = [
+        velocity
         for events in raw_dynamics.values()
-        for onset_value, velocity in events
+        for _, velocity in events
     ]
+    # Evidence-repairer insertions have no matching onset confidence. A robust
+    # stem median is safer than borrowing the velocity of an unrelated pitch.
+    fallback_velocity = (
+        int(np.clip(round(float(np.median(all_velocities))), 1, 127))
+        if all_velocities else 78
+    )
 
     melody: list[dict] = []
     bass: list[dict] = []
@@ -165,7 +171,11 @@ def transcribe_stem(
         inserted_flags,
     ):
         confidence = float(score_value)
-        if not np.isfinite(confidence) or not np.isfinite(onset) or not np.isfinite(offset):
+        if (
+            not np.isfinite(confidence)
+            or not np.isfinite(onset)
+            or not np.isfinite(offset)
+        ):
             continue
         pitch = int(pitch_value)
         if confidence < 0.50 or not 0 <= pitch <= 127:
@@ -183,15 +193,14 @@ def transcribe_stem(
             continue
 
         matching = raw_dynamics.get(pitch, [])
-        candidates = matching if matching else all_dynamics
-        if candidates:
+        if matching:
             nearest_onset, velocity = min(
-                candidates, key=lambda item: abs(item[0] - start)
+                matching, key=lambda item: abs(item[0] - start)
             )
             if abs(nearest_onset - start) > 0.55:
-                velocity = 78
+                velocity = fallback_velocity
         else:
-            velocity = 78
+            velocity = fallback_velocity
 
         event = {
             "midi": pitch,
@@ -221,6 +230,15 @@ def transcribe_stem(
         "stats": {
             **stats,
             "accepted": len(melody) + len(bass),
+            "inserted": sum(
+                int(event["inserted"]) for event in melody + bass
+            ),
+            "mean_confidence": round(
+                float(np.mean([
+                    event["confidence"] for event in melody + bass
+                ])) if melody or bass else 0.0,
+                3,
+            ),
             "source_sample_rate": source.rate,
         },
         "raw_note_count": len(raw.get("pitch", [])),
