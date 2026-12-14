@@ -1,7 +1,7 @@
 # Plano de desenvolvimento
 
 ## V0.1 — Fundamento de análise (implementando agora)
-- [x] Remover o projeto RONIN da árvore principal.
+- [x] Criar uma base limpa para o aplicativo musical.
 - [x] Criar uma interface própria para o produto musical.
 - [x] Importar MP3/WAV e escolher enquadramento 9:16 ou 16:9.
 - [x] Exibir progresso por etapa e mensagem contextual.
